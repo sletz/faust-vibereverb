@@ -116,7 +116,7 @@ Time taken on one core of an Apple M5 at 48 kHz, 16 lines, once the design is at
 | --- | ---: | ---: | ---: |
 | Plugin | 8 % | 20 % | 9 % |
 | Plugin, while a control moves | 12 % | 31 % | 14 % |
-| Web page | 16 % | | 27 % |
+| Web page | 17 % | 37 % | 30 % |
 
 VibeReverb announces 2.9 %, 5.8 % and 3.9 % for the original, on a machine it does not name.
 
