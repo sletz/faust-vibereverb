@@ -1,0 +1,7 @@
+build/
+node_modules/
+__pycache__/
+.DS_Store
+*-svg/
+reference/vibereverb/
+third_party/iPlug2/

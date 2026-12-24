@@ -1,0 +1,858 @@
+declare name "Room reverb library";
+declare author "Grame, after VibeReverb by Pemace Electro";
+declare copyright "Copyright (C) 2026 Pemace Electro (VibeReverb), Grame (Faust port)";
+declare license "GPL-3.0-only";
+declare version "0.1.0";
+
+ma = library("maths.lib");
+ba = library("basics.lib");
+fi = library("filters.lib");
+si = library("signals.lib");
+ro = library("routes.lib");
+de = library("delays.lib");
+it = library("interpolators.lib");
+os = library("oscillators.lib");
+aa = library("aanl.lib");
+mm = library("maxmsp.lib");
+tables = library("roomtables.lib");
+
+//****************************** Internal: helpers ******************************
+_named(1, f) = f;                                    // _named(n, f): a block of n inputs, given to f as one list
+_named(n, f) = \(x).(_named(n - 1, \(l).(f((x, l)))));
+_nth(l, k) = ba.take(k + 1, l);
+_sq(x) = x * x;
+// A value that the compiler computes once: without it, the factors of a quotient are spread over its uses.
+_whole(x) = select2(ma.SR > 0, 0, x);
+_least(n, f) = par(i, n, f(i)) : ba.parallelMin(n);
+_most(n, f) = par(i, n, f(i)) : ba.parallelMax(n);
+_mean(n, f) = sum(i, n, f(i)) / n;
+
+// The value i of a waveform.
+_look(values, i) = values, int(i) : rdtable;
+
+// Vectors are functions of the axis: 0 across the room, 1 along it, 2 up.
+_dot(a, b) = sum(i, 3, a(i) * b(i));
+_heading(degrees) = case { (0) => sin(degrees * ma.PI / 180); (1) => 0 - cos(degrees * ma.PI / 180); (i) => 0; };
+_moved(a, d, b) = \(i).(a(i) + d * b(i));
+_toward(a, b, i) = a(i) - b(i);
+
+// Plane geometry; a point is a function of its axis, a wall goes from the point a to the point b.
+_cross(u, v) = u(0) * v(1) - u(1) * v(0);
+_minus(a, b) = \(i).(a(i) - b(i));
+_span(a, b) = max(1e-12, sum(i, 2, _sq(b(i) - a(i))));
+_mirrored(a, b, p, i) = _whole(2 * (a(i) + (b(i) - a(i)) * along) - p(i)) with { along = sum(i, 2, (p(i) - a(i)) * (b(i) - a(i))) / _span(a, b); };
+_mirroredWay(a, b, v, i) = _whole(2 * (b(i) - a(i)) * along - v(i)) with { along = sum(i, 2, v(i) * (b(i) - a(i))) / _span(a, b); };
+// Where the path from p to q meets the wall, from 0 to 1 on the path then on the wall; -1 when they are parallel.
+_meetPath(p, q, a, b) = _whole(ba.if(abs(den) < 1e-12, -1, _cross(_minus(a, p), _minus(b, a)) / ba.if(abs(den) < 1e-12, 1, den))) with { den = _cross(_minus(q, p), _minus(b, a)); };
+_meetWall(p, q, a, b) = _whole(ba.if(abs(den) < 1e-12, -1, _cross(_minus(a, p), _minus(q, p)) / ba.if(abs(den) < 1e-12, 1, den))) with { den = _cross(_minus(q, p), _minus(b, a)); };
+
+//=============================== Acoustics ==============================================
+soundSpeed(temperature) = 331.3 * sqrt(1 + temperature / 273.15);
+
+airAbsorption(temperature, humidity, f) = 8.686 * f2 * (1.84e-11 * sqrt(t) + t ^ -2.5 * (oxygen + nitrogen)) with {
+  kelvin = temperature + 273.15;
+  t = kelvin / 293.15;
+  f2 = f * f;
+  water = humidity * 10 ^ (4.6151 - 6.8346 * (273.16 / kelvin) ^ 1.261);
+  frO = 24 + 4.04e4 * water * (0.02 + water) / (0.391 + water);
+  frN = (9 + 280 * water * exp(-4.170 * (t ^ (-1 / 3.0) - 1))) / sqrt(t);
+  oxygen = 0.01275 * exp(-2239.1 / kelvin) / (frO + f2 / frO);
+  nitrogen = 0.1068 * exp(-3352 / kelvin) / (frN + f2 / frN);
+};
+
+decayTime(sabine, volume, surface, absorption, air) = 0.161 * volume / max(1e-9, ba.if(sabine, surface * a, 0 - surface * log(1 - a)) + 4 * volume * air / 4.342944819)
+with { a = aa.clip(0, 0.99, absorption); };
+
+//=============================== Filter design ==========================================
+linearSystem(1) = \(a, b).(b / a);
+linearSystem(n) = si.bus(n * (n + 1)) <: ba.selectbus(n + 1, n, 0), par(i, n - 1, eliminate(i + 1)) : si.bus(n + 1), linearSystem(n - 1) : back with {
+  // the row i without the first unknown
+  eliminate(i) = route(n * (n + 1), 2 * (n + 1), par(j, n + 1, (j + 1, j + 1), (i * (n + 1) + j + 1, n + 2 + j)))
+    : _named(2 * (n + 1), \(l).(par(j, n, _whole(_nth(l, n + 2 + j) - _nth(l, n + 1) / _nth(l, 0) * _nth(l, j + 1)))));
+  back = _named(2 * n, \(l).(_whole((_nth(l, n) - sum(j, n - 1, _nth(l, j + 1) * _nth(l, n + 1 + j))) / _nth(l, 0)), par(j, n - 1, _nth(l, n + 1 + j))));
+};
+
+// Level (dB) at f of the section b0, b1, b2, a1, a2.
+_level(f, b0, b1, b2, a1, a2) = 10 * log10(power(b0, b1, b2) / power(1, a1, a2)) with {
+  w = 2 * ma.PI * f / ma.SR;
+  power(x, y, z) = _sq(x + y * cos(w) + z * cos(2 * w)) + _sq(y * sin(w) + z * sin(2 * w));
+};
+
+// The gains (dB) of n sections and a gain of the whole that pass nearest to the targets at p frequencies: least squares.
+// How much each section adds at each frequency is measured with a gain `trial`, then again with the gains found.
+_fit(n, p, section, f, weight, target, ridge, ridge0, trial, least, most) = pass(\(k).(trial)) : _named(n + 1, \(l).(pass(\(k).(kept(_nth(l, k)))))) with {
+  kept(g) = ba.if(abs(g) < least, ba.if(g < 0, 0 - least, least), g);
+  pass(g) = par(i, n + 1, (par(j, n + 1, products(min(i, j), max(i, j)) + (i == j) * ba.if(i == n, ridge0, ridge)), sum(q, p, b(q, i) * weight(q) * target(q))))
+    : linearSystem(n + 1) : par(k, n, aa.clip(0 - most, most)), _
+  with {
+    b(q, k) = ba.if(k == n, weight(q), at(k == n, q, k));
+    at(1, q, k) = 0;
+    at(0, q, k) = _whole(weight(q) * (section(k, g(k)) : _level(f(q))) / g(k));
+    products(i, j) = sum(q, p, b(q, i) * b(q, j));
+  };
+};
+
+_bands = 12;
+_shelfQ = sqrt(0.5);
+_octaves(o) = 0.5 / ma.sinh(0.5 * log(2) * o);       // Q of a bell of o octaves
+// The bands and the middles between them.
+_between(x, q) = sqrt(x(int(q / 2)) * x(int((q + 1) / 2)));
+
+// The 12 sections of a decay filter: two shelves and ten bells on the bands.
+_decaySection(freq) = case {
+  (0, g) => mm.filtercoeff(sqrt(freq(0) * freq(1)), g, _shelfQ).lowShelf;
+  (11, g) => mm.filtercoeff(sqrt(freq(10) * freq(11)), g, _shelfQ).highShelf;
+  (k, g) => mm.filtercoeff(freq(k), g, _octaves(max(1 / 3.0, 0.5 * log(freq(k + 1) / freq(k - 1)) / log(2)))).peakingEQ;
+};
+// From 12 frequencies, 12 decay times (s) and a mean delay (samples): the gains (dB) for this delay of the 12 sections and
+// of the whole, and the highest level of their response.
+_decayFit = _named(25, \(l).(fitted(\(k).(_nth(l, k)), \(k).(_nth(l, 12 + k)), _nth(l, 24)))) with {
+  fitted(freq, time, delay) = _fit(12, 27, _decaySection(freq), f, weight, target, 1e-6, 1e-6, -1, 0.05, 1000) : _named(13, \(l).(par(k, 13, _nth(l, k)), top(l))) with {
+    f(23) = freq(0) / 1.6; f(24) = freq(0) / 3;
+    f(25) = min(freq(11) * 1.4, 0.49 * ma.SR); f(26) = min(freq(11) * 2.2, 0.49 * ma.SR);
+    f(q) = _between(freq, q);
+    t(23) = time(0); t(24) = time(0); t(25) = time(11); t(26) = time(11);
+    t(q) = _between(time, q);
+    weight(q) = ba.if(q > 22, 0.5, ba.if(q % 2, 1, 3));
+    target(q) = -60 * delay / (ma.SR * t(q));
+    top(l) = _most(27, \(q).(sum(k, 12, _decaySection(freq, k, _nth(l, k)) : _level(f(q))))) + _nth(l, 12);
+  };
+};
+
+// The 7 sections of a reflection.
+_wallSection(freq) = case { (0, g) => coefs(0, g).lowShelf; (6, g) => coefs(6, g).highShelf; (k, g) => coefs(k, g).peakingEQ; } with {
+  span = max(1, log(freq(11) / freq(0)) / log(2));
+  coefs(k, g) = mm.filtercoeff(min(freq(0) * 2 ^ (ba.take(k + 1, (0.08, 0.24, 0.38, 0.52, 0.66, 0.80, 0.92)) * span), 0.45 * ma.SR), g, ba.if((k == 0) | (k == 6), _shelfQ, _octaves(0.17 * span)));
+};
+// From 12 frequencies and 12 levels (dB): the coefficients of 7 sections, and a gain.
+_wallFilter = _named(24, \(l).(fitted(\(k).(_nth(l, k)), \(k).(_nth(l, 12 + k))))) with {
+  fitted(freq, level) = _fit(7, 23, _wallSection(freq), _between(freq), weight, target, 1e-3, 0, -3, 0.5, 36) : par(k, 7, _wallSection(freq, k)), ba.db2linear with {
+    weight(q) = ba.if(q % 2, 1, 3);
+    target(q) = 0.5 * (level(int(q / 2)) + level(int((q + 1) / 2)));
+  };
+};
+
+//=============================== Network ================================================
+householder(n) = si.bus(n) <: si.bus(n), (si.bus(n) :> *(-2.0 / n) <: si.bus(n)) :> si.bus(n);
+nestedHouseholder(4) = householder(4);
+nestedHouseholder(n) = par(g, n / 4, householder(4)) : ro.interleave(4, n / 4) : par(j, 4, householder(n / 4)) : ro.interleave(n / 4, 4);
+
+// Hadamard matrices. The signs before Sylvester's keep its rows apart from the patterns of the outputs.
+hadamardMatrix(12) = par(i, 12, *(1 / sqrt(12.0))) <: par(r, 12, (par(c, 12, *(paley(r, c))) :> _)) with {
+  paley(0, c) = 1;
+  paley(r, 0) = ba.if(r == 0, 1, -1);
+  paley(r, c) = ba.if(r == c, 1, ba.if(square((r - c + 11) % 11), 1, -1));
+  square(d) = (d == 1) | (d == 3) | (d == 4) | (d == 5) | (d == 9);
+};
+hadamardMatrix(24) = par(i, 24, *(sqrt(0.5))) : ro.butterfly(24) : par(g, 2, hadamardMatrix(12));
+hadamardMatrix(n) = par(i, n, *(sign(i) / sqrt(n))) : _hadamard(n)
+  with { bit(i, b) = int(i / 2 ^ b) % 2; sign(i) = 1 - 2 * ((bit(i, 0) * bit(i, 1) + bit(i, 2) * bit(i, 3)) % 2); };
+// ro.hadamard in steps of two stages, each a value of its own: the compiler writes each output of ro.hadamard(32) as a sum
+// of 32 terms, and a reverberation takes 15 % more time.
+_hadamard(2) = ro.butterfly(2);
+_hadamard(4) = ro.hadamard(4);
+_hadamard(n) = ro.butterfly(n) : (ro.butterfly(n / 2), ro.butterfly(n / 2)) : par(i, n, _whole) : par(i, 4, _hadamard(n / 4));
+
+// 12 frequencies in order, at least a third of an octave apart, below 0.45 SR.
+_bandsApart = ro.bubbleSort(12) : _named(12, \(l).(par(b, 12, down(l, b)))) with {
+  step = 2 ^ (1 / 3.0);
+  top = min(20000, 0.45 * ma.SR);
+  up(l, 0) = aa.clip(20, top, _nth(l, 0));
+  up(l, b) = _whole(max(_nth(l, b), up(l, b - 1) * step));
+  down(l, 11) = min(top, up(l, 11));
+  down(l, b) = _whole(min(up(l, b), down(l, b + 1) / step));
+};
+
+// A tap at d samples: the first of its 4 delays, and their gains (cubic interpolation, linear under one sample).
+_tap(d, g) = ba.if(short, 0, int(d) - 1), (it.lagrange_h(3, 1 + ma.frac(d)), (1 - d, d, 0, 0) : ro.interleave(4, 2) : par(i, 4, pick)) with {
+  short = d < 1;
+  pick(a, b) = g * ba.if(short, b, a);
+};
+
+// Gain of a capsule for a sound that comes from an angle of cosine x with its axis. kind 0: a pattern from 1 (omni) to 0
+// (figure of eight); 1 and 2: the low and the high part of the shadow of a head at an ear (Brown and Duda, 1998).
+_heardFrom(0, pattern, x) = pattern + (1 - pattern) * x;
+_heardFrom(1, pattern, x) = 1;
+_heardFrom(2, pattern, x) = 1.05 + 0.95 * cos(acos(aa.clip(-1, 1, x)) * 180 / 150.0);
+// What a head of radius r adds to the path to one ear (Woodworth).
+_earPath(0, r, x) = 0;
+_earPath(1, r, x) = ba.if(angle < 0.5 * ma.PI, 0 - r * cos(angle), r * (angle - 0.5 * ma.PI)) with { angle = acos(aa.clip(-1, 1, x)); };
+
+//=============================== The reverb =============================================
+// Absorption of the material m (0 to 21) at 125, 250, 500, 1000, 2000 and 4000 Hz.
+_material(0) = (0.01, 0.01, 0.02, 0.02, 0.02, 0.03); // Concrete, smooth
+_material(1) = (0.10, 0.05, 0.06, 0.07, 0.09, 0.08); // Concrete block, painted
+_material(2) = (0.03, 0.03, 0.03, 0.04, 0.05, 0.07); // Brick, unglazed
+_material(3) = (0.01, 0.02, 0.02, 0.03, 0.04, 0.05); // Plaster on masonry
+_material(4) = (0.29, 0.10, 0.05, 0.04, 0.07, 0.09); // Gypsum board on studs
+_material(5) = (0.02, 0.02, 0.03, 0.04, 0.05, 0.05); // Stone, rough (churches)
+_material(6) = (0.01, 0.01, 0.01, 0.01, 0.02, 0.02); // Marble or glazed tile
+_material(7) = (0.28, 0.22, 0.17, 0.09, 0.10, 0.11); // Wood panelling
+_material(8) = (0.15, 0.11, 0.10, 0.07, 0.06, 0.07); // Wood floor
+_material(9) = (0.18, 0.06, 0.04, 0.03, 0.02, 0.02); // Glass, large heavy panes
+_material(10) = (0.02, 0.06, 0.14, 0.37, 0.60, 0.65); // Carpet on concrete
+_material(11) = (0.08, 0.24, 0.57, 0.69, 0.71, 0.73); // Carpet on underlay
+_material(12) = (0.14, 0.35, 0.55, 0.72, 0.70, 0.65); // Heavy curtains, draped
+_material(13) = (0.70, 0.66, 0.72, 0.92, 0.88, 0.75); // Acoustic ceiling tiles
+_material(14) = (0.39, 0.57, 0.80, 0.94, 0.92, 0.87); // Audience, upholstered seats
+_material(15) = (0.57, 0.61, 0.75, 0.86, 0.91, 0.86); // Audience in wooden pews
+_material(16) = (0.25, 0.19, 0.13, 0.09, 0.10, 0.11); // Hall walls (wood, windows, balconies)
+_material(17) = (0.30, 0.27, 0.15, 0.11, 0.13, 0.15); // Treated walls (panels, bass traps)
+_material(18) = (0.24, 0.30, 0.33, 0.41, 0.43, 0.43); // Floor with wooden pews, part filled
+_material(19) = (0.25, 0.26, 0.25, 0.25, 0.26, 0.23); // Open arcades, aisles and chapels
+_material(20) = (0.10, 0.45, 0.62, 0.64, 0.64, 0.64); // Rug and upholstered furniture
+_material(21) = (0.35, 0.50, 0.70, 0.81, 0.79, 0.75); // Audience, with aisles and stage
+materialAbsorption(m, f) = _materialBands(_material(m), f);
+_materialBands(a, f) = level(ba.if(f <= 125, 0, ba.if(f >= 4000, 5, log(f / 125) / log(2)))) with {
+  level(x) = sum(i, 6, _nth(a, i) * max(0, 1 - abs(x - i)));
+};
+
+// Early diffuse field: the energy at t of what the images of order 0 to 2 leave out.
+_scattered(from, offset, rate, scattering, decay, energy, out0, out1, t) = (t >= from) * (t < out1) * energy * exp(-13.8155 * at / max(0.01, decay)) * share * fade with {
+  at = max(0, t + offset);
+  n = at * rate;
+  q = 1 - scattering;
+  specular = exp(0 - n * scattering);
+  rendered = exp(0 - n) * (1 + n * q + 0.5 * _sq(n * q));
+  share = (1 - specular) + max(0, specular - rendered) * min(1, scattering / 0.05);
+  fade = ba.if(t > out0, _sq(cos(0.5 * ma.PI * min(1, (t - out0) / max(1e-4, out1 - out0)))), 1);
+};
+
+reverb = environment {
+  // Room
+  // Shape of the plan: 0 shoebox, 1 polygon, 2 basilica, 3 Latin cross, 4 rotunda
+  shape = 0; roomWidth = 20; roomLength = 30; roomHeight = 12; size = 1;
+  naveWidth = 10; transeptDepth = 10; rotundaSides = 12; vaultRise = 5;
+  corners = 6; corner(n, axis) = ba.take(min(2 * n + axis, 12) + 1, (0, 0, 100, 0, 100, 75, 70, 100, 30, 100, 0, 75, 50)); // in % of the width and length
+  temperature = 20; humidity = 50;
+  absorption(surface, band) = materialAbsorption(ba.take(surface + 1, (3, 7, 14)), ba.take(band + 1, DEFAULT_BANDS));
+  // Sound source and listener
+  sourceX = 10; sourceY = 6; sourceZ = 1.6; sourceWidth = 2; sourceAngle = 0; directivity = 0; monoSource = 0;
+  listenerX = 10; listenerY = 18; listenerZ = 1.2; listenerAngle = 0;
+  // Microphones
+  micArray = 2; micSpacing = 17; micAngle = 110; micPattern = 0.5; centreForward = 150; centreLevel = -3;
+  // Output format, fixed when the program is compiled: 0 stereo, 1 surround, 2 binaural
+  format = 0;
+  sevenOne = 1; frontSpacing = 200; frontForward = 150; sideSpacing = 320; rearSpacing = 240; rearDistance = 300; rearPattern = 0.5; rearAngle = 150;
+  headRadius = 8.75; torso = 1; pinna = 0; pinnaSize = 100; pinnaAmount = 50;
+  // Decay
+  decayMode = 0; sabine = 0; decay = 1;
+  DEFAULT_BANDS = (63, 100, 160, 250, 400, 630, 1000, 1600, 2500, 4000, 6300, 10000);
+  bandFreq(band) = ba.take(band + 1, DEFAULT_BANDS);
+  bandDecay(band) = ba.take(band + 1, (3.4, 3.2, 3.0, 2.7, 2.4, 2.2, 2.0, 1.8, 1.6, 1.3, 1.0, 0.7));
+  bandTrim(band) = 1;
+  // Mix
+  preDelay = 0; earlyLevel = 0; lateLevel = 0; diffuseLevel = 0; scattering = 20; width = 100; spatialization = 0;
+  // Network
+  order = 3; matrix = 1; diffusion = 60; modRate = 0.4; modDepth = 0.25; matrixModulation = 80; matrixRate = 2; lineDiffusion = 50;
+
+  maxRate = 192000;
+
+  //---- What the design depends on ----
+  controls = par(b, 12, (absorption(0, b), absorption(1, b), absorption(2, b), bandFreq(b), bandDecay(b), bandTrim(b))),
+    roomWidth, roomLength, roomHeight, size, temperature, humidity, sourceX, sourceY, sourceZ, sourceWidth, sourceAngle, directivity, monoSource,
+    listenerX, listenerY, listenerZ, listenerAngle, formatControls(format), decayMode, sabine, decay,
+    shape, naveWidth, transeptDepth, rotundaSides, vaultRise, corners, par(n, 16, (corner(n, 0), corner(n, 1))),
+    lateLevel, diffuseLevel, scattering, spatialization, diffusion, orderNow;
+  formatControls(0) = micArray, micSpacing, micAngle, micPattern, centreForward, centreLevel;
+  formatControls(1) = sevenOne, frontSpacing, frontForward, sideSpacing, rearSpacing, rearDistance, rearPattern, rearAngle;
+  formatControls(2) = headRadius, torso, pinna, pinnaSize, pinnaAmount;
+  fingerprint = controls : par(i, outputs(controls), *(sin(i + 1))) :> _;
+
+  //---- Microphones: M capsules (two for each ear), L independent late sounds, O outputs ----
+  M = ba.take(format + 1, (3, 7, 4)); L = ba.take(format + 1, (3, 7, 2)); O = ba.take(format + 1, (2, 8, 2));
+  midSide = micArray == 6; decca = micArray == 5;
+
+  //---- Clock ----
+  // The design runs while something moves, in frames: each sample of a frame computes one part (an image, a line, a filter).
+  frame = (384 + 128 * isEar) * max(1, int(ma.SR / 48000 + 0.5));
+  clock = tick ~ (_, _) with {
+    // p: position in the frame, n: frames to go
+    tick(p, n) = p1, n1 with {
+      changed = (fingerprint != fingerprint') | (1 - 1');
+      wrap = p >= frame - 1;
+      p1 = ba.if(1 - 1', 0, ba.if(n > 0, ba.if(wrap, 0, p + 1), p));
+      n1 = ba.if(changed, frames, n - ((n > 0) & wrap));
+    };
+  };
+  frames = int(0.6 * ma.SR / frame) + 12;
+  running = (clock : !, _) > 0;
+  position = clock : _, !;
+  settled = (clock : !, _) < 12;
+  at(p) = running & (position == p);
+  from(p, n) = running & (position >= p) & (position < p + n);
+
+  //---- Part 1, once a frame: the room ----
+  smoothing = 1 - exp(0 - frame / (0.06 * ma.SR));
+  room(settled) = w, l, h, par(i, 3, source(0, i)), par(i, 3, source(1, i)), par(i, 3, facing(i)), par(i, 3, listener(i)),
+    par(k, M, (par(i, 3, capsule(k, i)), par(i, 3, axis(k, i)), ba.if(live(k), pattern(k), -1))), par(n, 16, (vertex(n, 0), vertex(n, 1))), convex, turning, radius,
+    beam, specular, common, gain, c, keep, monoSource,
+    par(b, 12, (par(s, 3, 10 * log10(1 - alpha(s, b))), air(b))),
+    par(b, 12, (freq(b), time(b))),
+    volume, path, middle, nearest, sm(scattering) / 100, orderNow, sm(diffusion) / 100, ba.db2linear(sm(lateLevel)) * (lateLevel > -69.95), ba.db2linear(sm(diffuseLevel)) * (diffuseLevel > -69.95)
+  with {
+    sm(x) = x : (\(y, x).(ba.if(settled | (1 - 1'), x, y + smoothing * (x - y)))) ~ _;
+    k = aa.clip(0.1, 10, sm(size));
+    w = max(1, sm(roomWidth)) * k; l = max(1, sm(roomLength)) * k; wallHeight = max(2, sm(roomHeight)) * k;
+    side(0) = w; side(1) = l; side(2) = h;
+    // The plan: 16 corners, the last ones equal to the first when there are fewer.
+    box = shape == 0;
+    nave = aa.clip(1, w, sm(naveWidth) * k);
+    apse = min(0.5 * nave, 0.45 * l); // depth of the apse of the basilica
+    crossing = aa.clip(1, 0.6 * l, sm(transeptDepth) * k); // the transept, and the choir before it
+    choir = min(nave, l - crossing - 1);
+    x0 = 0.5 * (w - nave); x1 = 0.5 * (w + nave);
+    apseX(n) = 0.5 * w - 0.5 * nave * cos(ma.PI * n / 5); apseY(n) = apse - apse * sin(ma.PI * n / 5);
+    of(count, n, i, list) = ba.take(2 * n * (n < count) + i + 1, list);
+    boxAt(n, i) = of(4, n, i, (0, 0, w, 0, w, l, 0, l));
+    basilicaAt(n, i) = of(10, n, i, (0, apse, x0, apse, apseX(1), apseY(1), apseX(2), apseY(2), apseX(3), apseY(3), apseX(4), apseY(4), x1, apse, w, apse, w, l, 0, l));
+    crossAt(n, i) = of(12, n, i, (x0, 0, x1, 0, x1, choir, w, choir, w, choir + crossing, x1, choir + crossing, x1, l, x0, l, x0, choir + crossing, 0, choir + crossing, 0, choir, x0, choir));
+    rotundaAt(n, 0) = 0.5 * w * (1 - sin(rotundaAngle(n))); rotundaAt(n, 1) = 0.5 * l * (1 - cos(rotundaAngle(n)));
+    rotundaAngle(n) = 2 * ma.PI * (ba.if(n < rotundaSides, n, 0) + 0.5) / rotundaSides;
+    polygonAt(n, i) = 0.01 * ba.if(n < corners, sm(corner(n, i)), sm(corner(0, i))) * side(i);
+    vertex(n, i) = _whole((boxAt(n, i), polygonAt(n, i), basilicaAt(n, i), crossAt(n, i), rotundaAt(n, i)) : ba.selectn(5, int(shape)));
+    A(n) = vertex(n); B(n) = vertex((n + 1) % 16);
+    signedArea = _whole(0.5 * sum(n, 16, _cross(A(n), B(n))));
+    turning = 1 - 2 * (signedArea < 0);
+    ground = max(1, abs(signedArea));
+    perimeter = sum(n, 16, sqrt(sum(i, 2, _sq(B(n, i) - A(n, i)))));
+    convex = (shape == 0) | (shape == 4) | ((shape == 1) & (_most(16, reflex) < 0.5));
+    // a corner turned inwards, whatever the empty walls after it
+    reflex(n) = _most(16, \(m).(turning * _cross(_minus(B(n), A(n)), _minus(vertex(m), A(n))) < -1e-9));
+    // volume and ceiling under a vault; the images take a flat ceiling at the mean height
+    rise = (shape >= 2) * max(0, sm(vaultRise)) * k;
+    vaultSpan = ba.if(shape == 4, min(w, l), nave);
+    arch = 0.5 * ma.PI * (3 * (0.5 * vaultSpan + rise) - sqrt((1.5 * vaultSpan + rise) * (0.5 * vaultSpan + 3 * rise)));
+    volume = ground * (wallHeight + rise * ba.if(shape == 4, 2 / 3.0, ma.PI / 4));
+    ceiling = ground * ba.if(rise > 0, arch / vaultSpan, 1);
+    h = volume / ground;
+    // The nearest point of the plan, 10 cm inside, for a point outside.
+    holds(p) = sum(n, 16, crossed(n)) % 2 with {
+      crossed(n) = ((A(n, 1) > p(1)) != (B(n, 1) > p(1))) & (p(0) < A(n, 0) + (p(1) - A(n, 1)) * (B(n, 0) - A(n, 0)) / apart(B(n, 1) - A(n, 1)));
+      apart(x) = ba.if(x == 0, 1, x);
+    };
+    put(p, i) = _whole(ba.if(box | holds(p), p(i), ba.if(holds(moved), moved(i), nearest(i) + 0.1 * (middlePoint(i) - nearest(i))))) with {
+      along(n) = _whole(aa.clip(0, 1, sum(i, 2, (p(i) - A(n, i)) * (B(n, i) - A(n, i))) / _span(A(n), B(n))));
+      foot(n, i) = A(n, i) + (B(n, i) - A(n, i)) * along(n);
+      far(n) = _whole(sum(i, 2, _sq(p(i) - foot(n, i))) + 1e9 * (_span(A(n), B(n)) < 1e-6));
+      least = _least(16, far);
+      pick(f) = sum(n, 16, first(n) * f(n)); // f at the first of the nearest walls
+      first(n) = (far(n) == least) & (1 - before(n));
+      before(0) = 0; before(n) = _whole(before(n - 1) | (far(n - 1) == least));
+      nearest(i) = _whole(pick(\(n).(foot(n, i))));
+      normal(i) = pick(\(n).(turning * (2 * i - 1) * (B(n, 1 - i) - A(n, 1 - i)) / sqrt(_span(A(n), B(n)))));
+      moved(i) = _whole(nearest(i) + 0.1 * normal(i));
+      middlePoint(i) = _mean(16, \(n).(vertex(n, i)));
+    };
+    inside(i, x) = aa.clip(margin, side(i) - margin, x) with { margin = min(0.05, 0.5 * side(i)); };
+    centre(i) = put(asked, i) with { asked(0) = inside(0, sm(sourceX) * k); asked(1) = inside(1, sm(sourceY) * k); }; 
+    listener(2) = inside(2, sm(listenerZ) * k); listener(i) = put(asked, i) with { asked(0) = inside(0, sm(listenerX) * k); asked(1) = inside(1, sm(listenerY) * k); };
+    half = 0.5 * max(0, sm(sourceWidth)) * k * (1 - monoSource);
+    source(s, 2) = inside(2, sm(sourceZ) * k);
+    source(s, i) = put(asked, i) with { asked(i) = inside(i, centre(i) + (2 * s - 1) * half * _heading(sm(sourceAngle) + 90, i)); };
+    facing = _heading(sm(sourceAngle) + 180);
+    beam = 1 - 0.5 * sm(directivity) / 100;
+    yaw = sm(listenerAngle);
+    left = _heading(yaw - 90); front = _heading(yaw);
+    live = liveOf(format); liveOf(0, k) = (k < 2) | decca; liveOf(1, k) = (k < 5) | sevenOne; liveOf(2, k) = 1;
+    capsule = capsuleOf(format); axis = axisOf(format); pattern = patternOf(format); mixed = mixOf(format);
+    radius = 0.01 * aa.clip(5, 15, sm(headRadius));
+    beside(x, y) = \(i).(listener(i) + 0.01 * x * left(i) + 0.01 * y * front(i));
+    capsuleOf(0, 0) = beside(apart, 0); capsuleOf(0, 1) = beside(0 - apart, 0); capsuleOf(0, 2) = beside(0, max(0, sm(centreForward)));
+    apart = 0.5 * max(0, sm(micSpacing)) * (1 - midSide);
+    axisOf(0, 0, i) = ba.if(midSide, front(i), _heading(yaw - 0.5 * sm(micAngle), i)); axisOf(0, 1, i) = ba.if(midSide, left(i), _heading(yaw + 0.5 * sm(micAngle), i)); axisOf(0, 2, i) = front(i);
+    patternOf(0, 1) = sm(micPattern) * (1 - midSide); patternOf(0, k) = sm(micPattern);
+    capsuleOf(1, 0) = beside(0.5 * sm(frontSpacing), 0); capsuleOf(1, 1) = beside(-0.5 * sm(frontSpacing), 0); capsuleOf(1, 2) = beside(0, sm(frontForward));
+    capsuleOf(1, 3) = beside(0.5 * sm(rearSpacing), 0 - sm(rearDistance)); capsuleOf(1, 4) = beside(-0.5 * sm(rearSpacing), 0 - sm(rearDistance));
+    capsuleOf(1, 5) = beside(0.5 * sm(sideSpacing), -0.5 * sm(rearDistance)); capsuleOf(1, 6) = beside(-0.5 * sm(sideSpacing), -0.5 * sm(rearDistance));
+    axisOf(1, 3, i) = _heading(yaw - sm(rearAngle), i); axisOf(1, 4, i) = _heading(yaw + sm(rearAngle), i); axisOf(1, 5, i) = left(i); axisOf(1, 6, i) = _heading(yaw + 90, i); axisOf(1, k, i) = front(i);
+    patternOf(1, k) = ba.take(1 + (k > 2), (1, sm(rearPattern)));
+    capsuleOf(2, k) = listener; axisOf(2, k, i) = _heading(yaw + ba.take(1 + (k > 1), (-100, 100)), i); patternOf(2, k) = 1;
+    // normalized propagation: the nearest path and the loudest output of the direct sound
+    keep = sm(spatialization) / 100;
+    c = soundSpeed(sm(temperature));
+    away(s, k) = max(0.05, sqrt(sum(i, 3, _sq(source(s, i) - capsule(k, i)))));
+    facingIt(s, k) = _whole(sum(i, 3, axis(k, i) * (source(s, i) - capsule(k, i))) / away(s, k));
+    nearest = par(s, 2, par(k, M, ba.if(live(k), max(0.05, away(s, k) + _earPath(isEar, radius, facingIt(s, k))), 1e9))) : ba.parallelMin(2 * M);
+    level(s, k) = live(k) * abs(_heardFrom(kind(k), pattern(k), facingIt(s, k))) / away(s, k);
+    loudest = par(s, 2, par(o, loud, sum(k, M, mixed(o, k) * level(s, k)))) : ba.parallelMax(2 * loud) : max(0.01 / nearest);
+    loud = ba.take(format + 1, (2, 7, 2));
+    centreGain = ba.db2linear(sm(centreLevel)) * decca;
+    mixOf(0, 0, k) = ba.take(k + 1, (1, midSide, centreGain)); mixOf(0, 1, k) = ba.take(k + 1, (midSide, 1, centreGain));
+    mixOf(1, o, k) = o == k; mixOf(2, o, k) = k == 2 * o;
+    common = (1 - keep) * nearest;
+    gain = loudest ^ (keep - 1);
+    specular = sqrt(1 - min(0.99, sm(scattering) / 100));
+    // materials and decay
+    alpha(s, b) = aa.clip(0, 0.99, sm(absorption(s, b)));
+    freqs = par(b, 12, sm(bandFreq(b))) : _bandsApart;
+    freq(b) = freqs : ba.selector(b, 12);
+    air(b) = airAbsorption(sm(temperature), sm(humidity), freq(b));
+    walls = perimeter * wallHeight;
+    surface = walls + ceiling + ground;
+    path = 4 * volume / surface;
+    natural(b) = aa.clip(0.1, 30, decayTime(sabine, volume, surface, (walls * alpha(0, b) + ceiling * alpha(1, b) + ground * alpha(2, b)) / surface, air(b)));
+    time(b) = aa.clip(0.1, 30, sm(decay) * ba.if(decayMode == 1, sm(bandDecay(b)), natural(b) * ba.if(decayMode == 2, sm(bandTrim(b)), 1)));
+    middle = exp(_mean(5, \(b).(log(time(b + 4)))));
+  };
+  // Names in the list of its results.
+  wall(l, i) = _nth(l, i);
+  sourceAt(l, s, i) = _nth(l, 3 + 3 * s + i);
+  facingAt(l, i) = _nth(l, 9 + i);
+  listenerAt(l, i) = _nth(l, 12 + i);
+  capsuleAt(l, k, i) = _nth(l, 15 + 7 * k + i);
+  axisAt(l, k, i) = _nth(l, 18 + 7 * k + i);
+  patternAt(l, k) = _nth(l, 21 + 7 * k);
+  cornerAt(l, n, i) = _nth(l, 15 + 7 * M + 2 * (n % 16) + i);
+  convexOf(l) = _nth(l, 47 + 7 * M); turningOf(l) = _nth(l, 48 + 7 * M); radiusOf(l) = _nth(l, 49 + 7 * M);
+  isEar = format == 2; kind(k) = isEar * (1 + k % 2);
+  o1 = 50 + 7 * M;
+  beamOf(l) = _nth(l, o1); specularOf(l) = _nth(l, o1 + 1); commonOf(l) = _nth(l, o1 + 2); gainOf(l) = _nth(l, o1 + 3);
+  soundOf(l) = _nth(l, o1 + 4); keepOf(l) = _nth(l, o1 + 5); monoOf(l) = _nth(l, o1 + 6);
+  lossAt(l, s, b) = _nth(l, o1 + 7 + 4 * b + s); airAt(l, b) = _nth(l, o1 + 10 + 4 * b);
+  freqAt(l, b) = _nth(l, o1 + 55 + 2 * b); timeAt(l, b) = _nth(l, o1 + 56 + 2 * b);
+  volumeOf(l) = _nth(l, o1 + 79); pathOf(l) = _nth(l, o1 + 80); middleOf(l) = _nth(l, o1 + 81); nearestOf(l) = _nth(l, o1 + 82);
+  scatteringOf(l) = _nth(l, o1 + 83); orderOf(l) = _nth(l, o1 + 84);
+  diffusionOf(l) = _nth(l, o1 + 85); lateOf(l) = _nth(l, o1 + 86); diffuseOf(l) = _nth(l, o1 + 87);
+  theRoom = at(0), settled : ondemand(room);
+  rooms = o1 + 88;
+
+  //---- Part 2: the images ----
+  // The plan has 17 images of order 0 and 1 (one for each wall, then the source itself), and up to 40 of order 2. With the
+  // floor and the ceiling they give 93 slots for each source:
+  //   0 to 15: one wall; 16 to 31: one wall and the ceiling; 32 to 47: one wall and the floor; 48 to 87: two walls;
+  //   88: the source itself; 89: ceiling; 90: floor; 91, 92: both.
+  corner2 = 40; // images of two walls
+  slots = 93;
+  // Classes, by the surfaces hit: 0 wall, 1 ceiling, 2 floor, 3 two walls, 4 wall and ceiling, 5 wall and floor, 6 ceiling and
+  // floor, 7 none.
+  classOf(n) = classIn(int(n / 16), n) with { classIn(0, n) = 0; classIn(1, n) = 4; classIn(2, n) = 5; classIn(q, n) = ba.if(n < 88, 3, ba.take(max(0, n - 88) + 1, (7, 1, 2, 6, 6))); };
+  // The slots that a shoebox uses.
+  basic(n) = (n % 16 < 4) & (n < 48) | ((n >= 48) & (n < 56)) | (n > 87);
+
+  // The shape of the room as functions, from the list of its values.
+  A(l, n, i) = cornerAt(l, n, i); B(l, n, i) = cornerAt(l, n + 1, i);
+  // The wall n, chosen while the program runs.
+  wallFrom(l, n, i) = _whole(par(m, 16, cornerAt(l, m, i)) : ba.selectn(16, int(n)));
+  wallTo(l, n, i) = _whole(par(m, 16, cornerAt(l, m + 1, i)) : ba.selectn(16, int(n)));
+  innerSide(l, a, b, p) = turningOf(l) * _cross(_minus(b, a), _minus(p, a)) > 1e-9;
+  within(l, p, q, a, b) = (u > 0) & (u < 1) & (v >= -1e-9) & (v <= 1 + 1e-9) with { u = _meetPath(p, q, a, b); v = _meetWall(p, q, a, b); };
+  // Whether a wall other than i and j stands between p and q.
+  hidden(l, p, q, i, j) = (convexOf(l) == 0) & (_most(16, \(n).((n != i) & (n != j) & inner(_meetPath(p, q, A(l, n), B(l, n))) & inner(_meetWall(p, q, A(l, n), B(l, n))))) > 0) with { inner(x) = (x > 1e-6) & (x < 1 - 1e-6); };
+  onWay(p, q, u) = \(i).(_whole(p(i) + (q(i) - p(i)) * u));
+
+  // The images of two walls are searched while the design runs, one pair of walls at each sample: 256 samples for the 40
+  // nearest ones of a source, then 40 to write them.
+  search = 256 + corner2;
+  thePairs = (running, theRoom) : ondemand(_named(rooms, pairs)) with {
+    pairs(l) = ba.if(step < 256, 2 * corner2, corner2 * s + step - 256), first with {
+      t = (+(1) ~ _) - 1 : %(2 * search);
+      s = t >= search; step = t % search;
+      i = int(step / 16) % 16; j = step % 16;
+      source(a) = _whole(ba.if(s, sourceAt(l, 1, a), sourceAt(l, 0, a)));
+      ear(a) = listenerAt(l, a);
+      a1 = wallFrom(l, i); b1 = wallTo(l, i); a2 = wallFrom(l, j); b2 = wallTo(l, j);
+      image1 = _mirrored(a1, b1, source); image2 = _mirrored(a2, b2, image1);
+      p2 = onWay(ear, image2, _meetPath(ear, image2, a2, b2)); p1 = onWay(p2, image1, _meetPath(p2, image1, a1, b1));
+      valid = (step < 256) & (i != j) & innerSide(l, a1, b1, source) & innerSide(l, a2, b2, image1) & innerSide(l, a2, b2, ear)
+        & within(l, ear, image2, a2, b2) & within(l, p2, image1, a1, b1)
+        & (hidden(l, ear, p2, j, -1) == 0) & (hidden(l, p2, p1, i, j) == 0) & (hidden(l, p1, source, i, -1) == 0);
+      way = _mirroredWay(a2, b2, _mirroredWay(a1, b1, facingAt(l)));
+      far = ba.if(valid, sqrt(sum(a, 2, _sq(image2(a) - ear(a))) + _sq(source(2) - ear(2))), 1e9);
+      // the nearest ones in order: distance, position, facing; then they leave one by one
+      kept = insert ~ si.bus(5 * corner2);
+      insert = _named(5 * corner2, \(y).(par(n, corner2, par(f, 5, put(y, n, f)))));
+      put(y, n, f) = ba.if(step == 0, start(n, f), ba.if(step > 256, next(y, n, f), ba.if(step == 256, held(y, n, f), sorted(y, n, f))));
+      start(0, f) = new(f); start(n, 0) = 1e9; start(n, f) = 0;
+      held(y, n, f) = _nth(y, 5 * n + f);
+      next(y, 39, 0) = 1e9; next(y, 39, f) = 0; next(y, n, f) = held(y, n + 1, f);
+      sorted(y, 0, f) = ba.if(far < held(y, 0, 0), new(f), held(y, 0, f));
+      sorted(y, n, f) = ba.if(far < held(y, n, 0), ba.if(far < held(y, n - 1, 0), held(y, n - 1, f), new(f)), held(y, n, f));
+      new(f) = ba.take(f + 1, (far, image2(0), image2(1), way(0), way(1)));
+      first = kept : par(f, 5, _), par(f, 5 * corner2 - 5, !);
+    };
+  };
+  pairOf(n, f) = stored(2 * corner2, (thePairs : _, par(g, 5, !)), (thePairs : !, ba.selector(f, 5)), n);
+
+  // For the slot n: for each capsule the delay and the 4 gains of its tap; the mean length of the paths of each class; the
+  // median time of the images of order 2.
+  allSlots = 2 * slots;
+  slot = position - 1;
+  theImages = (from(1, allSlots), theRoom, slot, par(f, 5, pairOf(int(corner2 * (slot >= slots) + max(0, slot % slots - 48)), f))) : ondemand(_named(6 + rooms, \(l).(result(_nth(l, rooms), \(f).(_nth(l, rooms + 1 + f)), l)))) with {
+    result(n, pair, l) = par(k, M, tap(k)), par(j, 8, mean(j)), median, nearImages(isEar) with {
+      s = n >= slots; i = int(n % slots);
+      group = ba.if(i < 48, int(i / 16), ba.if(i < 88, 3, 4)); // 0, 1, 2: one wall, 3: two walls, 4: none
+      up = ((i >= 16) & (i < 32)) | (i == 89); down = ((i >= 32) & (i < 48)) | (i == 90); // the floor or the ceiling alone
+      order = _whole(ba.if(group == 4, (i > 88) + (i > 90), 1 + (group > 0)));
+      j = ba.if(group == 4, ba.if(i == 88, 7, ba.if(i > 90, 6, i - 88)), ba.if(group == 3, 3, ba.if(group == 0, 0, group + 3)));
+      source(a) = _whole(ba.if(s, sourceAt(l, 1, a), sourceAt(l, 0, a)));
+      ear(a) = listenerAt(l, a);
+      wall = i % 16;
+      a1 = wallFrom(l, wall); b1 = wallTo(l, wall);
+      image1 = _mirrored(a1, b1, source);
+      way1 = _mirroredWay(a1, b1, facingAt(l));
+      p1 = onWay(ear, image1, _meetPath(ear, image1, a1, b1));
+      seen = innerSide(l, a1, b1, source) & innerSide(l, a1, b1, ear) & within(l, ear, image1, a1, b1) & (hidden(l, ear, p1, wall, -1) == 0) & (hidden(l, p1, source, wall, -1) == 0);
+      exists = _whole(ba.if(group < 3, seen, ba.if(group == 3, pair(0) < 1e8, 1)));
+      // Only the 64 nearest images of each source are heard, the farthest of them being known from the frame before.
+      valid = _whole(exists & ((order == 0) | (far <= ba.if(s, limit(1), limit(0)))));
+      far = _whole(sqrt(sum(a, 3, _sq(place(a) - ear(a)))));
+      limit(b) = (\(y).(ba.if(n == b * slots + slots - 1, nearest64, y)) ~ _)' : \(x).(ba.if(x > 0, x, 1e9));
+      nearest64 = insert ~ si.bus(64) : ba.selector(63, 64) with {
+        insert = _named(64, \(y).(par(r, 64, put(r)) with {
+          new = ba.if(exists & (order > 0), far, 1e9);
+          old(r) = ba.if(i == 0, 1e9, _nth(y, r));
+          put(0) = min(new, old(0));
+          put(r) = min(old(r), max(new, old(r - 1)));
+        }));
+      };
+      height = wallTop(l);
+      place(2) = _whole(ba.if(i == 91, source(2) - 2 * height, ba.if(i == 92, source(2) + 2 * height, ba.if(up, 2 * height - source(2), ba.if(down, 0 - source(2), source(2))))));
+      place(a) = _whole(ba.if(group < 3, image1(a), ba.if(group == 3, pair(1 + a), source(a))));
+      way(2) = 0;
+      way(a) = _whole(ba.if(group < 3, way1(a), ba.if(group == 3, pair(3 + a), facingAt(l, a))));
+      from(k, a) = place(a) - capsuleAt(l, k, a);
+      away(k) = _whole(max(0.05, sqrt(sum(a, 3, _sq(from(k, a))))));
+      cosine(k) = _whole(sum(a, 3, axisAt(l, k, a) * from(k, a)) / away(k));
+      sent(k) = beamOf(l) - (1 - beamOf(l)) * sum(a, 3, way(a) * from(k, a)) / away(k);
+      live(k) = _whole(valid & (patternAt(l, k) >= 0));
+      bounced = ba.if(order == 0, 1, ba.if(order == 1, specularOf(l), _sq(specularOf(l))));
+      power(k) = _whole(live(k) * (1 - s * monoOf(l)) * gainOf(l) * bounced * sent(k) / away(k));
+      time(k) = _whole(away(k) + _earPath(isEar, radiusOf(l), cosine(k)));
+      late(d) = aa.clip(order > 0, 1.2 * ma.SR, (max(0, d) - commonOf(l)) / soundOf(l) * ma.SR);
+      tap(k) = _tap(late(time(k)), power(k) * _heardFrom(kind(k), patternAt(l, k), cosine(k)));
+      // sums over the images already seen
+      total(x) = x : (\(y, x).(ba.if(n == 0, 0, y) + x)) ~ _;
+      mean(c) = total((j == c) * sum(k, M, live(k) * away(k))) / max(1, total((j == c) * sum(k, M, live(k))));
+      heard = ba.if((order == 2) & valid, far / soundOf(l), 1e9);
+      // the shortest times in order: the median is half-way among those counted
+      half = 76;
+      median = ba.if(count > 0, sorted : ba.selectn(half, int(count / 2)), 0) with { count = total(heard < 1e8); };
+      sorted = insert ~ si.bus(half) with {
+        insert = _named(half, \(y).(par(r, half, put(r)) with {
+          old(r) = ba.if(n == 0, 1e9, _nth(y, r));
+          put(0) = min(heard, old(0));
+          put(r) = min(old(r), max(heard, old(r - 1)));
+        }));
+      };
+      // the 6 nearest images of order 1 of each source, for the echoes of the ears: distance, position, facing, class
+      nearImages(0) = 0;
+      nearImages(1) = par(b, 2, (insert(b) ~ si.bus(42))) with {
+        reach(b) = ba.if((s == b) & (order == 1) & valid, far, 1e9);
+        new(b, f) = ba.take(f + 1, (reach(b), place(0), place(1), place(2), way(0), way(1), j));
+        insert(b) = _named(42, \(y).(par(r, 6, par(f, 7, put(b, y, r, f)))));
+        old(y, r, 0) = ba.if(n == 0, 1e9, _nth(y, 7 * r)); old(y, r, f) = _nth(y, 7 * r + f);
+        put(b, y, 0, f) = ba.if(reach(b) < old(y, 0, 0), new(b, f), old(y, 0, f));
+        put(b, y, r, f) = ba.if(reach(b) < old(y, r, 0), ba.if(reach(b) < old(y, r - 1, 0), old(y, r - 1, f), new(b, f)), old(y, r, f));
+      };
+    };
+  };
+  wallTop(l) = _nth(l, 2);
+  perSlot = 5 * M + 9 + max(1, 84 * isEar);
+  nearImage(i) = theImages : ba.selector(5 * M + 9 + i, perSlot);
+  tapOf(k, f) = theImages : ba.selector(5 * k + f, perSlot);
+  meanOf(c) = theImages : ba.selector(5 * M + c, perSlot);
+  medianTime = theImages : ba.selector(5 * M + 8, perSlot);
+
+  //---- Ears: the echoes of the shoulders and of the outer ear ----
+  // For each source, the direct sound and the 6 nearest images of order 1 reach each ear again from the shoulders
+  // (one echo, low part of the ear only) and from the outer ear (5 echoes; Brown and Duda, 1998).
+  // echo: 0 to 6 in 6 * (ear + 2 * (sound + 7 * source)).
+  echoes = 2 * 7 * 2 * 6;
+  theEchoes = (from(echoesAt, echoes), position - echoesAt, theRoom, par(i, 84, nearImage(i))) : ondemand(_named(85 + rooms, \(l).(result(_nth(l, 0), \(i).(_nth(l, 1 + i)), \(i).(_nth(l, 1 + rooms + i)))))) with {
+    result(n, room, near) = _tap(late, power), alpha, ba.if(h == 0, 7, image(6)) with {
+      l(i) = room(i);
+      e = n % 6; ear = int(n / 6) % 2; h = int(n / 12) % 7; s = n >= 84;
+      source(a) = ba.if(s, l(6 + a), l(3 + a)); facing(a) = l(9 + a); listener(a) = l(12 + a);
+      image(f) = _whole(par(i, 12, near(7 * i + f)) : ba.selectn(12, int(6 * s + max(0, h - 1))));
+      place(a) = _whole(ba.if(h == 0, source(a), image(1 + a)));
+      way(2) = 0; way(a) = ba.if(h == 0, facing(a), image(4 + a));
+      to(a) = place(a) - listener(a);
+      away = _whole(max(0.05, sqrt(sum(a, 3, _sq(to(a))))));
+      toward(a) = _whole(to(a) / away);
+      axis(ear, a) = l(18 + 14 * ear + a);
+      front(a) = (axis(0, a) + axis(1, a)) / (2 * cos(ma.PI * 5 / 9.0)); right(a) = (axis(1, a) - axis(0, a)) / (2 * sin(ma.PI * 5 / 9.0));
+      cosine = _whole(sum(a, 3, ba.if(ear, axis(1, a), axis(0, a)) * toward(a)));
+      radius = l(49 + 7 * M);
+      beam = l(o1); specular = l(o1 + 1); common = l(o1 + 2); gain = l(o1 + 3); sound = l(o1 + 4); mono = l(o1 + 6);
+      heard = ba.if(h == 0, 1, image(0) < 1e8) * (1 - s * mono) * gain * ba.if(h == 0, 1, specular) * (beam - (1 - beam) * sum(a, 3, way(a) * toward(a))) / away;
+      alpha = _heardFrom(2, 1, cosine);
+      up = max(0, toward(2));
+      height = asin(aa.clip(-1, 1, toward(2))); // of the sound over the horizon
+      side = asin(aa.clip(-1, 1, sum(a, 3, toward(a) * right(a)) / max(1e-9, sqrt(_sq(toward(0)) + _sq(toward(1)))))); // from the front or the back
+      // the 5 echoes of the outer ear: strength, then the delay A cos(side / 2) sin(D (90 - height)) + B, in samples at 44.1 kHz
+      E(k) = _look(waveform {0, 0.5, -1, 0.5, -0.25, 0.25}, e) * (k == 0) + _look(waveform {0, 1, 5, 5, 5, 5}, e) * (k == 1) + _look(waveform {0, 2, 4, 7, 11, 13}, e) * (k == 2) + _look(waveform {0, 1, 0.5, 0.5, 0.5, 0.5}, e) * (k == 3);
+      later = max(0, E(1) * cos(0.5 * side) * sin(E(3) * (0.5 * ma.PI - height)) + E(2)) * aa.clip(0.5, 2, pinnaSize / 100) * sound / 44100;
+      longer = ba.if(e == 0, 2 * 0.17 / 0.0875 * radius * up, later);
+      power = _whole(heard * ba.if(e == 0, 0.35 * torso * up, E(0) * pinna * aa.clip(0, 1, pinnaAmount / 100)));
+      late = aa.clip(h > 0, 1.2 * ma.SR, (max(0, away + _earPath(1, radius, cosine)) + longer - common) / sound * ma.SR);
+    };
+  };
+
+  //---- Part 3, the late field ----
+  rate = (ma.SR > 46050) + (ma.SR > 68100) + (ma.SR > 92100) + (ma.SR > 136200) + (ma.SR > 184200);
+  nominal = _look(waveform {44100.0, 48000.0, 88200.0, 96000.0, 176400.0, 192000.0}, rate);
+  tuned(x) = x * ma.SR / nominal;
+  countOf(o) = _look(waveform {4, 8, 12, 16, 24, 32}, o);
+  count = countOf(orderNow);
+
+  spread(g, d, r) = g2 + _sq(1 - g2) * x / max(0.1, 1 - g2 * x) with { g2 = g * g; x = exp(r * d); };
+  theLate = (at(allSlots + 1), theRoom, medianTime) : ondemand(_named(1 + rooms, \(l).(result(_nth(l, rooms), l)))) with {
+    result(mixing, l) = scale, delay, gain, start, from, offset, reflections, energy, out0, out1, mean * scale with {
+      row = rate * tables.orders + int(orderOf(l));
+      mean = tuned(_look(tables.means, row)); shortest = tuned(_look(tables.shortest, row)); longest = tuned(_look(tables.longest, row));
+      c = soundOf(l);
+      offset = commonOf(l) / c;
+      scale = aa.clip(0.25, 6, pathOf(l) / c * ma.SR / mean);
+      delay = min(1, max(0, mixing - offset - shortest * scale / ma.SR));
+      field = 4 * ma.PI * c / (volumeOf(l) * ma.SR) * (_sq(beamOf(l)) + _sq(1 - beamOf(l)) / 3);
+      r = 13.8155 / middleOf(l);
+      entry(s) = prod(i, 4, spread(0.75 * diffusionOf(l), 0.001 * inTime(s, i), r));
+      exit = _mean(2, \(k).(spread(0.5, 0.001 * outTime(k, 0), r) * spread(0.5, 0.001 * outTime(k, 1), r)));
+      start = delay + offset + log(0.5 * (entry(0) + entry(1)) * exit) / r;
+      gain = sqrt(field * countOf(orderOf(l)) * mean * scale) * exp(-0.5 * r * start) * gainOf(l) * lateOf(l);
+      from = max(0, nearestOf(l) / c - offset);
+      reflections = c / max(0.1, pathOf(l));
+      energy = field * _sq(gainOf(l) * diffuseOf(l));
+      fade = 0.035 + 0.25 * (longest - shortest) * scale / ma.SR;
+      out0 = min(1.6 - fade, delay + shortest * scale / ma.SR);
+      out1 = out0 + fade;
+    };
+  };
+  lateAt(i) = theLate : ba.selector(i, 11);
+  // Lengths (ms) of the all-pass filters before and after the network.
+  inTime(0, i) = ba.take(i + 1, (3.1, 4.7, 7.3, 11.3)); inTime(1, i) = ba.take(i + 1, (3.7, 5.3, 8.1, 12.1));
+  outTime(k, i) = ba.take(2 * k + i + 1, (1.7, 4.3, 2.3, 5.1, 2.9, 3.7, 1.9, 4.9, 2.6, 4.1, 3.3, 5.5, 2.1, 3.9));
+
+  //---- Part 4: the filters ----
+  wallsAt = allSlots + 2; decayAt = wallsAt + 8; linesAt = decayAt + 1; fieldAt = linesAt + 34; echoesAt = fieldAt + 21;
+  // One filter for each class of images, and one for the direct sound (the class 7).
+  theWalls = (from(wallsAt, 8), theRoom, position - wallsAt, par(c, 8, meanOf(c))) : ondemand(_named(9 + rooms, \(l).(result(_nth(l, rooms), l)))) with {
+    result(j, l) = par(b, 12, freqAt(l, b)), par(b, 12, level(b)) : _wallFilter with {
+      hits(s) = _look(waveform {1, 0, 0, 2, 1, 1, 0, 0,  0, 1, 0, 0, 1, 0, 1, 0,  0, 0, 1, 0, 0, 1, 1, 0}, 8 * s + j);
+      distance = par(c, 8, _nth(l, rooms + 1 + c)) : ba.selectn(8, j);
+      level(b) = _whole(sum(s, 3, hits(s) * lossAt(l, s, b)) - airAt(l, b) * distance * ba.if(j == 7, keepOf(l), 1));
+    };
+  };
+  // The decay filter.
+  theDecay = (at(decayAt), theRoom, lateAt(10)) : ondemand(_named(rooms + 1, \(l).((par(b, 12, freqAt(l, b)), par(b, 12, timeAt(l, b)), max(1, _nth(l, rooms)) : _decayFit : par(k, 14, /(max(1, _nth(l, rooms))))), par(b, 12, freqAt(l, b)), middleOf(l))));
+  // Its sections for each of the 32 lines, for the start of the late field and for the diffuse field.
+  theLines = (from(linesAt, 34), theDecay, position - linesAt, lateAt(0), lateAt(3), centroid, orderNow) : ondemand(_named(32, \(l).(result(_nth(l, 27), _nth(l, 28), _nth(l, 29), _nth(l, 30), _nth(l, 31), l)))) with {
+    result(n, scale, start, centroid, order, l) = par(k, 12, _decaySection(freq, k, db(k))), ba.db2linear(whole), length, cos(angle), sin(angle) with {
+      angle = 2 * ma.PI * (n / countOf(order) + modRate * (1 + 0.37 * n / 32) / ma.SR);
+      freq(b) = _nth(l, 14 + b);
+      length = tuned(_look(tables.lengths, (rate * tables.orders + int(order)) * 32 + min(31, n))) * scale;
+      delay = ba.if(n < 32, length, ma.SR * ba.if(n == 32, start, centroid)) : max(0) : _whole;
+      db(k) = _whole(_nth(l, k) * delay);
+      top = _nth(l, 13) * delay;
+      even = _nth(l, 12) * delay - max(0, top + 0.02);
+      whole = ba.if(n < 32, even, aa.clip(-60, 24, even + 60 * delay / ma.SR / max(0.01, _nth(l, 26))));
+    };
+  };
+  // While it runs, one tap of the diffuse field at each sample; the mean time of its energy, known at the end of each turn.
+  theScatter = (running, scatteringOf0, middle0, lateAt(4), lateAt(5), lateAt(6), lateAt(7), lateAt(8), lateAt(9)) : ondemand(result) with {
+    scatteringOf0 = theRoom : ba.selector(o1 + 83, rooms); middle0 = theRoom : ba.selector(o1 + 81, rooms);
+    result(scattering, decay, from, offset, reflections, energy, out0, out1) = u, _look(tables.signs, u) * sqrt(2 * e), mean with {
+      u = (+(1) ~ _) - 1 : %(tables.taps);
+      nominal = _look(tables.times, u);
+      t = int(nominal * ma.SR + 0.5) / ma.SR;
+      e = _scattered(from, offset, reflections, scattering, decay, energy, out0, out1, t) * (0.0004 + 0.006 * nominal) * ma.SR;
+      total(x) = x : (\(y, x).(ba.if(u == 0, 0, y) + x)) ~ _;
+      mean = ba.if(u == tables.taps - 1, ba.if(total(e) > 0, total(e * (t + offset)) / max(1e-30, total(e)), from + offset), _) ~ _;
+    };
+  };
+  centroid = theScatter : !, !, _;
+
+  // The late sound of each capsule, a mix of independent ones that gives the coherence of a diffuse field
+  // between the capsules, below and above a frequency. A matrix that no sound can have is brought nearer to independence.
+  theField = (from(fieldAt, 21), theRoom, position - fieldAt) : ondemand(_named(1 + rooms, \(l).(result(_nth(l, rooms), l)))) with {
+    result(n, l) = crossover, (factors(0.5 * crossover) : first), (factors(ma.PI * crossover) : first) with {
+      live(k) = patternAt(l, k) >= 0;
+      // each late sound stands for a capsule, or for an ear on its side of the head
+      place(k, i) = placeOf(isEar, k, i); placeOf(0, k, i) = capsuleAt(l, k, i); placeOf(1, k, i) = listenerAt(l, i) + radiusOf(l) * axisAt(l, 2 * k, i);
+      both(a, b) = live(a) & live(b);
+      apart(a, b) = _whole(sqrt(sum(i, 3, _sq(place(a, i) - place(b, i)))));
+      crossover = aa.clip(50, 5000, soundOf(l) / (2 * ma.PI * max(0.01, spacing)));
+      spacing = pairs(apart) / max(1, pairs(\(a, b).(1)));
+      pairs(f) = sum(a, L, sum(b, L, (a < b) * both(a, b) * f(a, b)));
+      power(k) = _sq(patternAt(l, k)) + _sq(1 - patternAt(l, k)) / 3;
+      coherence(f, a, b) = _whole(both(a, b) * aa.clip(-1, 1, same * ba.if(kd < 1e-6, 1, sin(kd) / max(1e-6, kd)))) with {
+        same = (patternAt(l, a) * patternAt(l, b) + (1 - patternAt(l, a)) * (1 - patternAt(l, b)) * sum(i, 3, axisAt(l, a, i) * axisAt(l, b, i)) / 3) / sqrt(power(a) * power(b));
+        kd = 2 * ma.PI * f / soundOf(l) * apart(a, b);
+      };
+      // Cholesky factors, and whether the matrix has them
+      factors(f) = (par(a, L, pivot(a) > 1e-6) : ba.parallelMin(L)), par(a, L, par(b, L, ba.if(live(a), sqrt(power(a)), 0) * factor(a, b, (a > b) + (a >= b)))) with {
+        factor(a, b, 0) = 0;
+        factor(a, b, 1) = sqrt(max(1e-6, pivot(a)));
+        factor(a, b, 2) = _whole(((1 - 0.05 * n) * coherence(f, a, b) - sum(k, max(1, b), known(k < b, a, b, k))) / factor(b, b, 1));
+        pivot(a) = _whole(1 - sum(k, max(1, a), known(k < a, a, a, k)));
+        known(0, a, b, k) = 0;
+        known(1, a, b, k) = factor(a, k, 2) * factor(b, k, (b > k) + 1);
+      };
+      // the first that has them
+      first(ok) = par(i, L * L, ba.if(take, _, _) ~ _) with { take = ok & ((done' == 0) | (n == 0)); done = ba.if(n == 0, ok, _ | ok) ~ _; };
+    };
+  };
+  crossover = theField : ba.selector(0, 1 + 2 * L * L);
+  mixture(high, a, b) = theField : ba.selector(1 + L * L * high + L * a + b, 1 + 2 * L * L);
+
+  //---- Tables, written as the design goes, read at each sample ----
+  stored(n, w, x, i) = rwtable(n + 1, 0.0, int(w), x, i); // w = n when there is nothing to write
+  wallCoef(j, f) = stored(8, ba.if(from(wallsAt, 8), position - wallsAt, 8), theWalls : ba.selector(f, 36), j);
+  lineCoef(i, f) = stored(34, ba.if(from(linesAt, 34), position - linesAt, 34), theLines : ba.selector(f, 64), i);
+  scatterGain(i) = stored(tables.taps, ba.if(running, (theScatter : _, !, !), tables.taps), (theScatter : !, _, !), i);
+  // Two sets of taps: each frame writes the one that is not heard, then fades to it.
+  turn = at(0) : (+ ~ _) : %(2);
+  written = ba.if(isEar, echoesAt + echoes, allSlots);
+  heard = (\(x).(ba.if(running & (position > written), aa.clip(0, 1, x + (2 * turn - 1) / (frame - written - 2)), ba.if(1 - 1', 1, x)))) ~ _;
+  tapCoef(b, n, k, f) = stored(allSlots, ba.if(from(1, allSlots) & (turn == b), position - 1, allSlots), tapOf(k, f), n);
+
+  //---- Audio ----
+  soft = si.smooth(ba.tau2pole(0.005));
+  longestEarly = int(1.2 * maxRate) + 8;
+  // The sound of the image n in the capsule k, with the set b of taps.
+  heardTap(b, n, k, x) = sum(j, 4, tapCoef(b, n, k, 1 + j) * de.delay(longestEarly, int(tapCoef(b, n, k, 0)) + j, x));
+  wallFilter(j) = seq(q, 7, fi.tf21(c(q, 0), c(q, 1), c(q, 2), c(q, 3), c(q, 4))) : *(c(7, 0)) with { c(q, f) = wallCoef(j, 5 * q + f); };
+  // The images of a class in the capsule k. A set of taps is computed only while it is heard: both during a fade, or one. The
+  // slots that a shoebox leaves empty are computed for the other shapes only.
+  classSound(j, k, l, r) = (set(0, 1 - heard) + set(1, heard)) : _whole with {
+    set(b, w) = w * (((w > 0, part(b, 1)) : ondemand(_)) + ((shape > 0) & (w > 0), part(b, 0) : ondemand(_)) * (shape > 0));
+    part(b, simple) = sum(n, slots, one(b, n, (classOf(n) == j) & (basic(n) == simple)));
+    one(b, n, 0) = 0;
+    one(b, n, 1) = heardTap(b, n, k, l) + heardTap(b, slots + n, k, r);
+  };
+  early(l, r) = par(k, M, sum(j, 7, classSound(j, k, l, r) + echoed(isEar & (j < 3), k, j, l, r) : wallFilter(j)));
+  direct(l, r) = par(k, M, classSound(7, k, l, r) + echoed(isEar, k, 7, l, r) : wallFilter(7));
+  // The echoes in the part k of the ears, for the class j (the class of an echo changes with the room).
+  echoCoef(b, n, f) = stored(echoes, ba.if(from(echoesAt, echoes) & (turn == b), position - echoesAt, echoes), theEchoes : ba.selector(f, 7), n);
+  echoed(0, k, j, l, r) = 0;
+  echoed(1, k, 7, l, r) = echoSets(1, l, r) : ba.selector(k, M);
+  echoed(1, k, j, l, r) = echoSets(6, l, r) : ba.selector(M * j + k, 3 * M);
+  // The direct sound alone (1), or the 6 images sorted in 3 classes.
+  echoSets(count, l, r) = (set(0, 1 - heard), set(1, heard)) :> si.bus(outs(count)) with {
+    outs(1) = M; outs(6) = 3 * M;
+    set(b, w) = (w > 0, sounds(b, count)) : ondemand(si.bus(outs(count))) : par(i, outs(count), *(w));
+    sounds(b, 1) = par(k, M, sum(s, 2, one(b, s, 0, k)));
+    sounds(b, 6) = par(j, 3, par(k, M, sum(s, 2, sum(h, 6, one(b, s, h + 1, k) * (echoCoef(b, at(k, s, h + 1), 6) == j)))));
+    at(k, s, h) = 6 * (int(k / 2) + 2 * (h + 7 * s));
+    one(b, s, h, k) = sum(e, 6, echo(b, at(k, s, h) + e, e, k % 2, ba.take(s + 1, (l, r))));
+    echo(b, n, 0, 1, x) = 0; // the shoulders send the low part only
+    echo(b, n, e, high, x) = sum(i, 4, echoCoef(b, n, 1 + i) * de.delay(longestEarly, int(echoCoef(b, n, 0)) + i, x)) * part(high) with { part(0) = 1; part(1) = echoCoef(b, n, 5); };
+  };
+
+  colour(i) = seq(q, 12, fi.tf21(c(q, 0), c(q, 1), c(q, 2), c(q, 3), c(q, 4))) : *(c(12, 0)) with { c(q, f) = lineCoef(i, 5 * q + f); };
+
+  // Delays that glide by a quarter of a sample per sample.
+  glide(step, target) = (\(y).(ba.if((1 - 1') | emptying, target, y + aa.clip(0 - step, step, target - y)))) ~ _;
+  glided(longest, d, x) = ba.if(d < 1, x, de.fdelayltv(3, longest, max(1, d), x));
+  before = glided(int(0.5 * maxRate) + 8, glide(0.25, 0.001 * ma.SR * aa.clip(0, 500, preDelay)));
+  waiting = glided(maxRate + 8, glide(0.25, lateAt(1) * ma.SR));
+
+  allpass(ms, g) = fi.allpass_comb(int(0.001 * ms * maxRate) + 1, max(1, int(0.001 * ms * ma.SR)), 0 - g);
+  diffuser(s) = seq(i, 4, allpass(inTime(s, i), 0.75 * soft(diffusion / 100)));
+
+  // The early diffuse field, on L outputs: 534 taps, on the sources in turn, in 8 groups with the signs of a Hadamard matrix.
+  scattered(l, r) = par(g, 8, group(g)) <: par(k, L, (par(g, 8, *(walsh(k, g))) :> _)) with {
+    line(0) = l : colour(33); line(1) = r : colour(33);
+    group(g) = sum(i, tables.members(g), tap(_nth(tables.member(g), i)));
+    tap(i) = line(i % 2) : de.delay(int(1.6 * maxRate) + 1, int(tables.time(i) * ma.SR + 0.5)) : *(scatterGain(i));
+  };
+
+  //---- Network ----
+  // A new number of lines fades the sound out, empties the lines, then starts again. The start is the same: the first lengths
+  // are known after one frame.
+  orderNow = change : _, !, !;
+  emptying = change : !, _, ! : >(0);
+  orderFade = change : !, !, _;
+  change = next ~ (_, _, _) with {
+    next(o, n, f) = o1, n1, f1 with {
+      start = 1 - 1';
+      swap = (o != order) & (f <= 0) & (n <= 0);
+      o1 = ba.if(start | swap, order, o);
+      n1 = ba.if(start, 2 * frame, ba.if(swap, int(0.27 * ma.SR), max(0, n - 1)));
+      f1 = ba.if(start, 1, aa.clip(0, 1, f + ba.if((o != order) | (n > 0), -1, 1) / (0.06 * ma.SR)));
+    };
+  };
+  lines = 32;
+  longestLine = int(0.255 * maxRate) + 8;
+  dispersion = 0.6 * lineDiffusion / 100 : soft;
+  depth = 0.001 * aa.clip(0, 2, modDepth) * ma.SR : soft;
+  network(l, r) = (si.bus(lines) : par(g, lines / 4, group(g))) ~ (rotations : mixing : par(i, lines, +(in(i)') : *(emptying == 0))) with {
+    io = 1 / sqrt(count / 2);
+    // The loop is late by one sample: so is what enters it, and each line is shorter by one.
+    in(i) = ba.take(i % 2 + 1, (l, r)) * io * (1 - 2 * (int(i / 2) % 2));
+    // Lines are computed by groups of 4, only the groups in use.
+    group(g) = (count > 4 * g, si.bus(4), depth, dispersion, emptying, par(j, 4, par(f, 64, lineCoef(4 * g + j, f))))
+      : ondemand(_named(7 + 4 * 64, \(l).(par(j, 4, line(4 * g + j, _nth(l, 4), _nth(l, 5), _nth(l, 6), \(f).(_nth(l, 7 + 64 * j + f)), _nth(l, j))))));
+  };
+  // One line: a delay that moves slowly, an all-pass filter inside it, then the decay filter. x is late by one sample.
+  line(i, depth, dispersion, emptying, coef, x) = x : interpolated : fi.allpass_comb(int(longestLine / 4) + 8, inner, 0 - dispersion) : decayed with {
+    length = (\(y).(ba.if((1 - 1') | emptying, coef(61), y + aa.clip(-1 / 16.0, 1 / 16.0, coef(61) - y)))) ~ _;
+    share = max(1, int(0.25 * length + 0.5));
+    inner = (\(y).(ba.if((2 * share < y) | (share > 2 * y) | emptying, share, y))) ~ _;
+    wave = os.oscrq(modRate * (1 + 0.37 * i / 32)) : *(coef(62)), *(coef(63)) : +; // a sine that starts at i / count of a turn
+    d = length - inner + depth * wave;
+    whole = int(d - 0.5);
+    eta = (1 - (d - whole)) / (1 + (d - whole));
+    interpolated(x) = (+ ~ *(0 - eta))(eta * de.delay(longestLine, whole - 1, x) + de.delay(longestLine, whole, x));
+    decayed = seq(q, 12, fi.tf21(coef(5 * q), coef(5 * q + 1), coef(5 * q + 2), coef(5 * q + 3), coef(5 * q + 4))) : *(coef(60));
+  };
+  // Each pair of lines turns by a slow angle, computed every 16 samples.
+  rotations = par(p, lines / 2, rotate(p)) with {
+    rotate(p, a, b) = c * a - s * b, s * a + c * b with { c = turned(p) : _, !; s = turned(p) : !, _; };
+    turned(p) = (ba.time % 16 == 1, 1.5 * matrixModulation / 100, matrixRate) : ondemand(\(most, rate).(cos(a(most, rate)), sin(a(most, rate)))) with {
+      a(most, rate) = (most : si.smooth(exp(-16 / (0.03 * ma.SR)))) * sin(2.39996 * p + phase(rate));
+      phase(rate) = 2 * ma.PI * ((+(max(0, rate) * (1 + 0.29 * p / 16) * 16 / ma.SR) : ma.frac) ~ _)';
+    };
+  };
+  // The matrix of the current number of lines. A new kind of matrix fades in.
+  mixing = si.bus(lines) <: par(o, 6, par(m, 3, one(o, m))) :> si.bus(lines) with {
+    size(o) = ba.take(o + 1, (4, 8, 12, 16, 24, 32));
+    one(o, m) = (si.bus(size(o)), par(i, lines - size(o), !)) : ((weight(o, m) > 0, si.bus(size(o))) : ondemand(kind(m, size(o)))) : par(i, size(o), *(weight(o, m))), par(i, lines - size(o), 0);
+    weight(o, m) = (orderNow == o) * share(m);
+    share(m) = (matrix == m) : (\(y, x).(ba.if(1 - 1', x, y + aa.clip(-1, 1, (x - y) * 1e9) / (0.03 * ma.SR) : aa.clip(0, 1)))) ~ _;
+    kind(0, n) = householder(n); kind(1, n) = nestedHouseholder(n); kind(2, n) = hadamardMatrix(n);
+  };
+  // L sums of the lines with different signs: left, right, then independent ones.
+  gathered = si.bus(lines) <: par(k, L, (par(i, lines, *(sign(k, i))) :> *(1 / sqrt(count / 2)))) with {
+    sign(0, i) = (i % 2 == 0) * (1 - 2 * (int(i / 2) % 2)); sign(1, i) = (i % 2 == 1) * (1 - 2 * (int(i / 2) % 2));
+    sign(2, i) = sqrt(0.5) * (1 - 2 * (int(i / 4) % 2));
+    sign(k, i) = sqrt(0.5) * walsh(ba.take(k - 2, (1, 5, 6, 7)), i);
+  };
+  // Row k of a Hadamard matrix of 8 (+1 or -1).
+  walsh(k, i) = 1 - 2 * ((bit(0) + bit(1) + bit(2)) % 2) with { bit(b) = (int(k / 2 ^ b) % 2) * (int(i / 2 ^ b) % 2); };
+
+  //---- The whole ----
+  late(l, r) = (waiting(l) : entry(0)), (waiting(r) : entry(1)) : (\(a, b).(network(a, b) : gathered)) : par(k, L, *(orderFade * soft(lateAt(2)))) with {
+    entry(s) = colour(32) : diffuser(s);
+  };
+  tail(l, r) = (late(l, r), scattered(l, r) :> par(k, L, seq(i, 2, allpass(outTime(k, i), 0.5)))) : par(k, L, split) : ro.interleave(2, L)
+    : (si.bus(L), si.bus(L)) : (spreadOver(0), spreadOver(1)) :> si.bus(L) with {
+    split = _ <: low, (_, low : -) with { low = (\(y, x).(y + (1 - exp(0 - 2 * ma.PI * crossover / ma.SR)) * (x - y))) ~ _; };
+    spreadOver(high) = si.bus(L) <: par(a, L, (par(b, L, *(soft(mixture(high, a, b)))) :> _));
+  };
+
+  // From the capsules to the outputs. Stereo: the gain of the capsule k in the output o.
+  mix(0, 0) = 1; mix(0, 1) = midSide; mix(0, 2) = decca * ba.db2linear(centreLevel);
+  mix(1, 0) = midSide; mix(1, 1) = 1 - 2 * midSide; mix(1, 2) = decca * ba.db2linear(centreLevel);
+  toOutputs = toOutputsOf(format);
+  toOutputsOf(0) = si.bus(M) <: par(o, 2, (par(k, M, *(soft(mix(o, k)))) :> _));
+  // Surround: left, right, centre, low frequencies (none here), then the rear pair and the side pair.
+  toOutputsOf(1) = _, _, (_ <: _, *(0)), _, _, _, _;
+  // Ears: the low part of the sound goes round the head, the high part is in its shadow.
+  toOutputsOf(2) = par(ear, 2, shadowed) with { shadowed(low, high) = high + ((low - high) : around); around = (\(y, x).(y + turn * (x - y))) ~ _; turn = 1 - exp(0 - soft(2 * soundOf0 / radius0) / ma.SR); };
+  soundOf0 = theRoom : ba.selector(o1 + 4, rooms); radius0 = theRoom : ba.selector(49 + 7 * M, rooms) : max(0.05);
+  lateToOutputs = lateToOutputsOf(format);
+  lateToOutputsOf(2) = _, _; lateToOutputsOf(f) = toOutputs;
+  widen = widenOf(format) with {
+    widenOf(1) = pair, _, _, pair, pair; widenOf(f) = pair;
+    pair(l, r) = m + s, m - s with { m = 0.5 * (l + r); s = 0.5 * (l - r) * soft(width / 100); };
+  };
+
+  parts(l, r) = (direct(a, b) : toOutputs), (early(before(a), before(b)) : toOutputs : par(o, O, *(soft(level(earlyLevel)))) : widen), (tail(before(ta), before(tb)) : lateToOutputs : widen) with {
+    a = ba.if(monoSource, 0.5 * (l + r), l); b = ba.if(monoSource, 0, r);
+    ta = ba.if(monoSource, sqrt(0.125) * (l + r), l); tb = ba.if(monoSource, sqrt(0.125) * (l + r), r);
+  };
+  level(x) = ba.db2linear(x) * (x > -69.95);
+  dryAndWet = parts : si.bus(O), ro.interleave(O, 2) : si.bus(O), par(o, O, +);
+};
