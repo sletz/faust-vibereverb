@@ -1,7 +1,7 @@
 #define PLUG_NAME "FaustVibeReverb"
 #define PLUG_MFR "Grame"
-#define PLUG_VERSION_HEX 0x00000100
-#define PLUG_VERSION_STR "0.1.0"
+#define PLUG_VERSION_HEX 0x00000500
+#define PLUG_VERSION_STR "0.5.0"
 #define PLUG_UNIQUE_ID 'FVbR'
 #define PLUG_MFR_ID 'Grme'
 #define PLUG_URL_STR "https://github.com/sletz/faust-vibereverb"

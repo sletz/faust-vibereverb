@@ -2,7 +2,7 @@ declare name "Faust VibeReverb";
 declare author "Grame, after VibeReverb by Pemace Electro";
 declare copyright "Copyright (C) 2026 Pemace Electro (VibeReverb), Grame (Faust port)";
 declare license "GPL-3.0-only";
-declare version "0.1.0";
+declare version "0.5.0";
 
 import("stdfaust.lib");
 rr = library("roomreverb.lib");

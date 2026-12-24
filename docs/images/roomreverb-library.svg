@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" font-family="Helvetica, Arial, sans-serif" role="img" aria-labelledby="title desc">
+  <title id="title">The functions and the files of roomreverb.lib</title>
+  <desc id="desc">vibereverb.dsp is the program of the plugin and of the page: it calls reverb, equalizer, lowChannel and foldDown. The surround and binaural programs are vibereverb.dsp with another format. reverb calls the functions of acoustics, the solver of the filters and the matrices of the network.</desc>
+  <style>
+    text { fill: #24292f; font-size: 13px }
+    .bt { font-size: 16px; font-weight: bold }
+    .t { font-size: 14.5px; font-weight: bold }
+    .rate { fill: #57606a; font-style: italic }
+    .l { fill: #57606a; font-size: 12px }
+    .k, .f { font-family: Menlo, Consolas, monospace; font-size: 11.5px }
+    .k { fill: #b0440a; font-weight: bold }
+    .f { fill: #57606a }
+    .b1 { fill: #fdf0e2 } .b2 { fill: #e6eff9 } .b3 { fill: #e9f4e6 } .b4 { fill: #f0ebf7 } .b5 { fill: #f3f1ea }
+    .box { fill: #ffffff; stroke: #6e7781; stroke-width: 1.2 }
+    .key { stroke: #24292f; stroke-width: 2.2 }
+    .s { fill: none; stroke: #24292f; stroke-width: 1.8 }
+    .c { fill: none; stroke: #b0440a; stroke-width: 1.6; stroke-dasharray: 5 4 }
+  </style>
+  <defs>
+    <marker id="s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#24292f"/></marker>
+    <marker id="c" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#b0440a"/></marker>
+  </defs>
+  <rect width="1000" height="560" fill="#ffffff"/>
+  <rect x="10" y="10" width="980" height="168" rx="10" class="b1"/>
+  <rect x="10" y="204" width="980" height="98" rx="10" class="b2"/>
+  <rect x="10" y="328" width="980" height="98" rx="10" class="b3"/>
+  <rect x="10" y="442" width="980" height="78" rx="10" class="b4"/>
+  <text x="34" y="34" class="bt" text-anchor="start">Programs</text>
+  <rect x="34" y="42" width="940" height="48" rx="7" class="box"/>
+  <text x="504.0" y="62.5" class="t" text-anchor="middle">Plugin and web page</text>
+  <text x="504.0" y="80.5" class="f" text-anchor="middle">plugin/ (three formats), web/ (stereo and binaural)</text>
+  <rect x="34" y="116" width="270" height="48" rx="7" class="box"/>
+  <text x="169.0" y="136.5" class="t" text-anchor="middle">vibereverb_surround.dsp</text>
+  <text x="169.0" y="154.5" class="d" text-anchor="middle">FORMAT = 1</text>
+  <rect x="369" y="116" width="270" height="48" rx="7" class="box key"/>
+  <text x="504.0" y="136.5" class="t" text-anchor="middle">vibereverb.dsp</text>
+  <text x="504.0" y="154.5" class="d" text-anchor="middle">the controls and the whole chain</text>
+  <rect x="704" y="116" width="270" height="48" rx="7" class="box"/>
+  <text x="839.0" y="136.5" class="t" text-anchor="middle">vibereverb_binaural.dsp</text>
+  <text x="839.0" y="154.5" class="d" text-anchor="middle">FORMAT = 2</text>
+  <path d="M169 90 L169 116" class="s" marker-end="url(#s)"/>
+  <path d="M504 90 L504 116" class="s" marker-end="url(#s)"/>
+  <path d="M839 90 L839 116" class="s" marker-end="url(#s)"/>
+  <path d="M304 140 L369 140" class="s" marker-end="url(#s)"/>
+  <path d="M704 140 L639 140" class="s" marker-end="url(#s)"/>
+  <text x="34" y="228" class="bt" text-anchor="start">Entry points</text>
+  <rect x="34" y="236" width="270" height="54" rx="7" class="box key"/>
+  <text x="169.0" y="259.5" class="t" text-anchor="middle">reverb</text>
+  <text x="169.0" y="277.5" class="d" text-anchor="middle">an environment: one field per parameter</text>
+  <rect x="369" y="236" width="270" height="54" rx="7" class="box"/>
+  <text x="504.0" y="259.5" class="t" text-anchor="middle">equalizer</text>
+  <text x="504.0" y="277.5" class="d" text-anchor="middle">equalizerBand, one after the other</text>
+  <rect x="704" y="236" width="125" height="54" rx="7" class="box"/>
+  <text x="766.5" y="268.0" class="t" text-anchor="middle">lowChannel</text>
+  <rect x="849" y="236" width="125" height="54" rx="7" class="box"/>
+  <text x="911.5" y="268.0" class="t" text-anchor="middle">foldDown</text>
+  <path d="M440 164 L440 192 L169 192 L169 236" class="s" marker-end="url(#s)"/>
+  <path d="M504 164 L504 236" class="s" marker-end="url(#s)"/>
+  <path d="M570 164 L570 192 L911 192 L911 236" class="s" marker-end="url(#s)"/>
+  <path d="M766 192 L766 236" class="s" marker-end="url(#s)"/>
+  <circle cx="766" cy="192" r="3.2" fill="#24292f"/>
+  <text x="34" y="352" class="bt" text-anchor="start">Blocks</text>
+  <rect x="34" y="360" width="270" height="54" rx="7" class="box"/>
+  <text x="169.0" y="383.5" class="t" text-anchor="middle">Acoustics</text>
+  <text x="169.0" y="401.5" class="f" text-anchor="middle">soundSpeed, airAbsorption, decayTime</text>
+  <rect x="369" y="360" width="270" height="54" rx="7" class="box"/>
+  <text x="504.0" y="383.5" class="t" text-anchor="middle">Filter design</text>
+  <text x="504.0" y="401.5" class="f" text-anchor="middle">linearSystem</text>
+  <rect x="704" y="360" width="270" height="54" rx="7" class="box"/>
+  <text x="839.0" y="383.5" class="t" text-anchor="middle">Network</text>
+  <text x="839.0" y="401.5" class="f" text-anchor="middle">householder, hadamardMatrix …</text>
+  <path d="M169 290 L169 360" class="s" marker-end="url(#s)"/>
+  <path d="M169 316 L839 316 L839 360" class="s" marker-end="url(#s)"/>
+  <path d="M504 316 L504 360" class="s" marker-end="url(#s)"/>
+  <circle cx="169" cy="316" r="3.2" fill="#24292f"/>
+  <circle cx="504" cy="316" r="3.2" fill="#24292f"/>
+  <text x="34" y="466" class="bt" text-anchor="start">Data</text>
+  <rect x="130" y="460" width="330" height="48" rx="7" class="box"/>
+  <text x="295.0" y="480.5" class="t" text-anchor="middle">Materials</text>
+  <text x="295.0" y="498.5" class="f" text-anchor="middle">materialAbsorption</text>
+  <rect x="500" y="460" width="330" height="48" rx="7" class="box"/>
+  <text x="665.0" y="480.5" class="t" text-anchor="middle">Lengths of the lines, times of the echoes</text>
+  <text x="665.0" y="498.5" class="f" text-anchor="middle">roomtables.lib</text>
+  <path d="M34 545 L70 545" class="s" marker-end="url(#s)"/>
+  <text x="78" y="549" class="d" text-anchor="start">calls</text>
+</svg>

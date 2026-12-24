@@ -6,7 +6,7 @@ FAUST ?= faust
 PYTHON ?= python3
 NODE ?= node
 CMAKE ?= cmake
-WASMOPT ?= wasm-opt -O3 --enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext
+WASMOPT ?= wasm-opt -O3 -imcbs 100000000 --enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext
 PORT ?= 8090
 JOBS ?= 6
 # The folders of faust that have faust/gui/UI.h, faust/gui/meta.h and faust/dsp/dsp.h
@@ -73,7 +73,7 @@ generated/Presets.h web/presets.js: %: scripts/embed_presets.py presets/spaces.j
 	$(PYTHON) scripts/embed_presets.py $@
 
 # ---- Web
-web: $(PAGES:%=web/wasm/%.wasm) web/presets.js
+web: $(PAGES:%=web/wasm/%.wasm) web/wasm/demo.wasm web/presets.js
 
 web/wasm/%.wasm: dsp/%.dsp dsp/vibereverb.dsp $(LIBS)
 	@mkdir -p web/wasm

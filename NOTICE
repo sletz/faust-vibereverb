@@ -1,0 +1,37 @@
+Faust VibeReverb, a Faust port of VibeReverb
+https://github.com/sletz/faust-vibereverb
+
+Copyright (C) 2026 Stéphane Letz (GRAME), for the port and what it adds.
+Copyright (C) 2026 Pemace Electro, for VibeReverb, the original reverb, its
+rooms and its presets: https://github.com/pemaceelectro-cmd/VibeReverb
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License, version 3, as published by the
+Free Software Foundation (SPDX: GPL-3.0-only). It is distributed in the hope
+that it will be useful, but WITHOUT ANY WARRANTY; without even the implied
+warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the file
+LICENSE, or https://www.gnu.org/licenses/.
+
+The port is a modified version of VibeReverb 1.6.0 (the commit of
+reference/UPSTREAM_COMMIT), made in December 2026: its signal processing
+rewritten in Faust (dsp/), its presets converted (presets/), a new plugin
+(plugin/) and a new web page (web/).
+plugin/third_party/vibeorgan/ScopedDenormals.h comes from VibeOrgan, by the
+same author, extended to AArch64.
+
+Patents: docs/PATENTS.md of VibeReverb lists the methods it uses, where they
+come from, and the patents its author knows of. It is not legal advice, and it
+leaves points open, among them an active US patent, 10,559,295, close to the
+"Size" control. The port uses the same methods. Read it before you distribute
+or sell something made with this code:
+https://github.com/pemaceelectro-cmd/VibeReverb/blob/main/docs/PATENTS.md
+
+The binaries of the plugin also contain:
+
+- iPlug2, Copyright (C) the iPlug 2 Developers (zlib-like license), with the
+  libraries it includes, among them NanoVG and MetalNanoVG (zlib), RtAudio and
+  RtMidi (MIT), and nlohmann/json (MIT): https://github.com/iPlug2/iPlug2
+- the VST3 SDK, Copyright (C) Steinberg Media Technologies GmbH (MIT license).
+  VST is a trademark of Steinberg Media Technologies GmbH.
+- CLAP and clap-helpers, Copyright (C) Alexandre Bique (MIT license).
+- the Roboto font, Copyright (C) Google (Apache License 2.0).

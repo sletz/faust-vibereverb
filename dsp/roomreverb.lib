@@ -1,8 +1,59 @@
+//################################ roomreverb.lib #########################################
+// A library of reverberation computed from a room: its plan, its walls, the place of the
+// source and of the microphones. Its official prefix is `rr`.
+//
+// It is the Faust port of the DSP of [VibeReverb](https://github.com/pemaceelectro-cmd/VibeReverb)
+// by Pemace Electro. No impulse response is recorded or stored: the filters, the delays and the
+// gains are designed from the room, again each time a control moves, inside the program.
+//
+// * **the direct sound and the first reflections**: image sources up to the second order, in a
+//   shoebox or in any plan of 3 to 16 walls, heard by the capsules of a stereo array, of a
+//   surround tree, or by the two ears of a head;
+// * **the early diffuse field**: sparse echoes that carry what the walls scatter and the
+//   reflections of higher orders;
+// * **the late field**: a feedback delay network of 4 to 32 lines, whose filters give in twelve
+//   bands the reverberation time that the volume, the materials and the air of the room set.
+//
+// The functions are in these sections:
+//
+// * [Acoustics](#acoustics): speed of sound, absorption of the air, reverberation time.
+// * [Filter design](#filter-design): a linear system, solved in the signal domain.
+// * [Network](#network): the matrices of the feedback delay network.
+// * [Around the reverb](#around-the-reverb): equalizer, low frequencies channel, fold-down.
+// * [The reverb](#the-reverb)
+//
+// | To | Use |
+// | --- | --- |
+// | reverberate a sound in a room | `reverb`, with the fields of the room replaced |
+// | know how long a room rings | `decayTime`, `materialAbsorption`, `airAbsorption` |
+// | build a feedback delay network of your own | `householder`, `nestedHouseholder`, `hadamardMatrix` |
+// | compute the gains of a filter while the program runs | `linearSystem` |
+// | shape a sound, cheaply, with many bands at rest | `equalizer` |
+//
+// #### Structure of the reverb
+//
+// ![The stages of the reverb, with the fields of each](images/roomreverb-model.svg)
+//
+// The sound path runs at each sample. The design runs only while a control moves, and a little
+// after: it is cut in frames of 384 samples (512 for a head), each sample of a frame computing one
+// part, an image source, a filter or a line of the network. A new frame fades into the sound
+// in place of the one before, so any control can move while the reverb plays.
+//
+// #### Structure of the library
+//
+// ![The functions and the files of the library](images/roomreverb-library.svg)
+//
+// The design runs in `ondemand`, which only [faust-rs](https://github.com/grame-cncm/faust-rs)
+// compiles; compile in double precision (`-double`), with `--timeout 0`: a whole reverb takes
+// some 20 seconds. The functions of the other sections also compile with the C++ `faust`, except
+// the equalizer.
+//########################################################################################
+
 declare name "Room reverb library";
 declare author "Grame, after VibeReverb by Pemace Electro";
 declare copyright "Copyright (C) 2026 Pemace Electro (VibeReverb), Grame (Faust port)";
 declare license "GPL-3.0-only";
-declare version "0.1.0";
+declare version "0.5.0";
 
 ma = library("maths.lib");
 ba = library("basics.lib");
@@ -14,7 +65,7 @@ it = library("interpolators.lib");
 os = library("oscillators.lib");
 aa = library("aanl.lib");
 mm = library("maxmsp.lib");
-tables = library("roomtables.lib");
+_tables = library("roomtables.lib");
 
 //****************************** Internal: helpers ******************************
 _named(1, f) = f;                                    // _named(n, f): a block of n inputs, given to f as one list
@@ -46,9 +97,57 @@ _mirroredWay(a, b, v, i) = _whole(2 * (b(i) - a(i)) * along - v(i)) with { along
 _meetPath(p, q, a, b) = _whole(ba.if(abs(den) < 1e-12, -1, _cross(_minus(a, p), _minus(b, a)) / ba.if(abs(den) < 1e-12, 1, den))) with { den = _cross(_minus(q, p), _minus(b, a)); };
 _meetWall(p, q, a, b) = _whole(ba.if(abs(den) < 1e-12, -1, _cross(_minus(a, p), _minus(q, p)) / ba.if(abs(den) < 1e-12, 1, den))) with { den = _cross(_minus(q, p), _minus(b, a)); };
 
-//=============================== Acoustics ==============================================
+//=============================== Acoustics ==========================================
+// What sets the reverberation time of a room.
+//====================================================================================
+//----------------------`(rr.)soundSpeed`-----------------------------------------------
+// Speed of sound in the air (m/s).
+//
+// #### Usage
+//
+// ```
+// soundSpeed(temperature) : _
+// ```
+//
+// Where:
+//
+// * `temperature`: in degrees Celsius
+//
+// #### Test
+//
+// ```
+// rr = library("roomreverb.lib");
+// soundSpeed_test = rr.soundSpeed(20);
+// ```
+//--------------------------------------------------------------------------------------
+declare soundSpeed author "Grame, after VibeReverb by Pemace Electro";
+declare soundSpeed license "GPL-3.0-only";
 soundSpeed(temperature) = 331.3 * sqrt(1 + temperature / 273.15);
 
+//----------------------`(rr.)airAbsorption`--------------------------------------------
+// Absorption of sound by the air (dB/m), after ISO 9613-1, at the pressure of sea level.
+//
+// #### Usage
+//
+// ```
+// airAbsorption(temperature, humidity, f) : _
+// ```
+//
+// Where:
+//
+// * `temperature`: in degrees Celsius
+// * `humidity`: relative humidity (%)
+// * `f`: frequency (Hz)
+//
+// #### Test
+//
+// ```
+// rr = library("roomreverb.lib");
+// airAbsorption_test = rr.airAbsorption(20, 50, 4000);
+// ```
+//--------------------------------------------------------------------------------------
+declare airAbsorption author "Grame, after VibeReverb by Pemace Electro";
+declare airAbsorption license "GPL-3.0-only";
 airAbsorption(temperature, humidity, f) = 8.686 * f2 * (1.84e-11 * sqrt(t) + t ^ -2.5 * (oxygen + nitrogen)) with {
   kelvin = temperature + 273.15;
   t = kelvin / 293.15;
@@ -60,10 +159,63 @@ airAbsorption(temperature, humidity, f) = 8.686 * f2 * (1.84e-11 * sqrt(t) + t ^
   nitrogen = 0.1068 * exp(-3352 / kelvin) / (frN + f2 / frN);
 };
 
+//----------------------`(rr.)decayTime`------------------------------------------------
+// Reverberation time (s) of a room, by the formula of Eyring or of Sabine: the time its sound
+// takes to fall by 60 dB.
+//
+// #### Usage
+//
+// ```
+// decayTime(sabine, volume, surface, absorption, air) : _
+// ```
+//
+// Where:
+//
+// * `sabine`: 0 for the formula of Eyring, 1 for that of Sabine
+// * `volume`: of the room (m^3)
+// * `surface`: of its walls, ceiling and floor (m^2)
+// * `absorption`: their mean absorption (0 to 1)
+// * `air`: absorption of the air (dB/m), see `airAbsorption`
+//
+// #### Test
+//
+// ```
+// rr = library("roomreverb.lib");
+// decayTime_test = rr.decayTime(0, 7200, 2400, 0.3, rr.airAbsorption(20, 50, 1000));
+// ```
+//--------------------------------------------------------------------------------------
+declare decayTime author "Grame, after VibeReverb by Pemace Electro";
+declare decayTime license "GPL-3.0-only";
 decayTime(sabine, volume, surface, absorption, air) = 0.161 * volume / max(1e-9, ba.if(sabine, surface * a, 0 - surface * log(1 - a)) + 4 * volume * air / 4.342944819)
 with { a = aa.clip(0, 0.99, absorption); };
 
-//=============================== Filter design ==========================================
+//=============================== Filter design ======================================
+// The gains of the filters of the reverb are found by least squares, while it plays.
+//====================================================================================
+//----------------------`(rr.)linearSystem`---------------------------------------------
+// Solves `n` linear equations in `n` unknowns by the elimination of Gauss, without a search for
+// the pivot: for the systems of least squares, symmetric with a positive diagonal.
+// The inputs are the rows, each with its right side; the outputs are the unknowns.
+//
+// #### Usage
+//
+// ```
+// si.bus(12) : linearSystem(n) : si.bus(n)
+// ```
+//
+// Where:
+//
+// * `n`: number of equations, known at compile time; there are `n * (n + 1)` inputs (12 for `n = 3`)
+//
+// #### Test
+//
+// ```
+// rr = library("roomreverb.lib");
+// linearSystem_test = (4, 1, 0, 1, 1, 3, 1, 2, 0, 1, 2, 3) : rr.linearSystem(3);
+// ```
+//--------------------------------------------------------------------------------------
+declare linearSystem author "Grame, after VibeReverb by Pemace Electro";
+declare linearSystem license "GPL-3.0-only";
 linearSystem(1) = \(a, b).(b / a);
 linearSystem(n) = si.bus(n * (n + 1)) <: ba.selectbus(n + 1, n, 0), par(i, n - 1, eliminate(i + 1)) : si.bus(n + 1), linearSystem(n - 1) : back with {
   // the row i without the first unknown
@@ -132,11 +284,84 @@ _wallFilter = _named(24, \(l).(fitted(\(k).(_nth(l, k)), \(k).(_nth(l, 12 + k)))
   };
 };
 
-//=============================== Network ================================================
+//=============================== Network ============================================
+// Orthogonal matrices: they mix the lines of a feedback delay network and keep the energy.
+//====================================================================================
+//----------------------`(rr.)householder`----------------------------------------------
+// The matrix of Householder, `x - 2 * mean(x)`: orthogonal, `n` products only.
+//
+// #### Usage
+//
+// ```
+// si.bus(n) : householder(n) : si.bus(n)
+// ```
+//
+// Where:
+//
+// * `n`: size, known at compile time
+//
+// #### Test
+//
+// ```
+// rr = library("roomreverb.lib");
+// os = library("oscillators.lib");
+// householder_test = par(i, 8, os.osc(100 * (i + 1))) : rr.householder(8);
+// ```
+//--------------------------------------------------------------------------------------
+declare householder author "Grame, after VibeReverb by Pemace Electro";
+declare householder license "GPL-3.0-only";
 householder(n) = si.bus(n) <: si.bus(n), (si.bus(n) :> *(-2.0 / n) <: si.bus(n)) :> si.bus(n);
+//----------------------`(rr.)nestedHouseholder`----------------------------------------
+// Matrices of Householder of 4 lines, then of `n / 4` lines across the groups: orthogonal, and it
+// spreads each line more evenly than one matrix of `n`.
+//
+// #### Usage
+//
+// ```
+// si.bus(n) : nestedHouseholder(n) : si.bus(n)
+// ```
+//
+// Where:
+//
+// * `n`: size, a multiple of 4 known at compile time
+//
+// #### Test
+//
+// ```
+// rr = library("roomreverb.lib");
+// os = library("oscillators.lib");
+// nestedHouseholder_test = par(i, 16, os.osc(100 * (i + 1))) : rr.nestedHouseholder(16);
+// ```
+//--------------------------------------------------------------------------------------
+declare nestedHouseholder author "Grame, after VibeReverb by Pemace Electro";
+declare nestedHouseholder license "GPL-3.0-only";
 nestedHouseholder(4) = householder(4);
 nestedHouseholder(n) = par(g, n / 4, householder(4)) : ro.interleave(4, n / 4) : par(j, 4, householder(n / 4)) : ro.interleave(n / 4, 4);
 
+//----------------------`(rr.)hadamardMatrix`-------------------------------------------
+// An orthogonal matrix of Hadamard: every line goes to every line with the same weight. Sizes that
+// are powers of two follow Sylvester, after fixed signs; 12 and 24 follow Paley.
+//
+// #### Usage
+//
+// ```
+// si.bus(n) : hadamardMatrix(n) : si.bus(n)
+// ```
+//
+// Where:
+//
+// * `n`: 4, 8, 12, 16, 24 or 32, known at compile time
+//
+// #### Test
+//
+// ```
+// rr = library("roomreverb.lib");
+// os = library("oscillators.lib");
+// hadamardMatrix_test = par(i, 12, os.osc(100 * (i + 1))) : rr.hadamardMatrix(12);
+// ```
+//--------------------------------------------------------------------------------------
+declare hadamardMatrix author "Grame, after VibeReverb by Pemace Electro";
+declare hadamardMatrix license "GPL-3.0-only";
 // Hadamard matrices. The signs before Sylvester's keep its rows apart from the patterns of the outputs.
 hadamardMatrix(12) = par(i, 12, *(1 / sqrt(12.0))) <: par(r, 12, (par(c, 12, *(paley(r, c))) :> _)) with {
   paley(0, c) = 1;
@@ -178,8 +403,9 @@ _heardFrom(2, pattern, x) = 1.05 + 0.95 * cos(acos(aa.clip(-1, 1, x)) * 180 / 15
 _earPath(0, r, x) = 0;
 _earPath(1, r, x) = ba.if(angle < 0.5 * ma.PI, 0 - r * cos(angle), r * (angle - 0.5 * ma.PI)) with { angle = acos(aa.clip(-1, 1, x)); };
 
-//=============================== Around the reverb ===============================
-//==============================================================================
+//=============================== Around the reverb ==================================
+// What goes with a reverb in a plugin.
+//====================================================================================
 
 // Q that keeps a bandwidth in octaves in spite of the warping of high frequencies.
 _unwarped(f, q) = s / (2 * alpha) with {
@@ -187,7 +413,72 @@ _unwarped(f, q) = s / (2 * alpha) with {
   octaves = ma.asinh(1 / (2 * max(0.05, q))) * 2 / log(2);
   alpha = s * ma.sinh(0.5 * log(2) * octaves * w / s);
 };
+//----------------------`(rr.)equalizer`------------------------------------------------
+// Several bands of `equalizerBand`, one after the other, on `N` channels. A band at rest costs next to
+// nothing: its filters stop.
+//
+// faust-rs only.
+//
+// #### Usage
+//
+// ```
+// si.bus(N) : equalizer(bands, N, on, kind, freq, gain, q, slope) : si.bus(N)
+// ```
+//
+// Where:
+//
+// * `bands`: number of bands, known at compile time
+// * `N`: number of channels, known at compile time
+// * `on`: function of the band (from 0); 1 to use the band; it fades in and out in 20 ms
+// * `kind`: function of the band (from 0); 0 bell, 1 low shelf, 2 high shelf, 3 high-pass, 4 low-pass, 5 notch, 6 band-pass, 7 tilt
+// * `freq`: function of the band (from 0); frequency (Hz)
+// * `gain`: function of the band (from 0); gain (dB), of the bell, of the shelves and of the tilt
+// * `q`: function of the band (from 0); quality factor; the bell, the notch and the band-pass keep their width in octaves up to the top of the spectrum
+// * `slope`: function of the band (from 0); of the high-pass and the low-pass, 0 to 3 for 12, 24, 36 or 48 dB per octave
+//
+// #### Test
+//
+// ```
+// rr = library("roomreverb.lib");
+// no = library("noises.lib");
+// equalizer_test = no.noise : rr.equalizer(3, 1, \(b).(1), \(b).(b), \(b).(200 * 4 ^ b), \(b).(6), \(b).(0.7), \(b).(0));
+// ```
+//--------------------------------------------------------------------------------------
+declare equalizer author "Grame, after VibeReverb by Pemace Electro";
+declare equalizer license "GPL-3.0-only";
 equalizer(bands, N, on, kind, freq, gain, q, slope) = seq(b, bands, equalizerBand(N, on(b), kind(b), freq(b), gain(b), q(b), slope(b)));
+//----------------------`(rr.)equalizerBand`--------------------------------------------
+// One band of a parametric equalizer, after the formulas of Bristow-Johnson. Its controls can move while
+// it plays; a change of kind or of slope fades the band out, then in.
+//
+// faust-rs only.
+//
+// #### Usage
+//
+// ```
+// si.bus(N) : equalizerBand(N, on, kind, freq, gain, q, slope) : si.bus(N)
+// ```
+//
+// Where:
+//
+// * `N`: number of channels, known at compile time
+// * `on`: 1 to use the band; it fades in and out in 20 ms
+// * `kind`: 0 bell, 1 low shelf, 2 high shelf, 3 high-pass, 4 low-pass, 5 notch, 6 band-pass, 7 tilt
+// * `freq`: frequency (Hz)
+// * `gain`: gain (dB), of the bell, of the shelves and of the tilt
+// * `q`: quality factor; the bell, the notch and the band-pass keep their width in octaves up to the top of the spectrum
+// * `slope`: of the high-pass and the low-pass, 0 to 3 for 12, 24, 36 or 48 dB per octave
+//
+// #### Test
+//
+// ```
+// rr = library("roomreverb.lib");
+// no = library("noises.lib");
+// equalizerBand_test = no.noise : rr.equalizerBand(1, 1, 4, 1000, 0, 0.7, 3);
+// ```
+//--------------------------------------------------------------------------------------
+declare equalizerBand author "Grame, after VibeReverb by Pemace Electro";
+declare equalizerBand license "GPL-3.0-only";
 equalizerBand(N, on, kind, freq, gain, q, slope) = (si.bus(N) <: si.bus(N), si.bus(N)) : (si.bus(N), filters) : ro.interleave(N, 2) : par(c, N, fade) with {
   fade(x, y) = x + mixed * (y - x);
   // A band that starts, stops, or changes its kind or slope fades in 20 ms: out, then in.
@@ -220,9 +511,60 @@ equalizerBand(N, on, kind, freq, gain, q, slope) = (si.bus(N) <: si.bus(N), si.b
   };
 };
 
+//----------------------`(rr.)lowChannel`-----------------------------------------------
+// The channel of the low frequencies: the mean of the main channels, through a low-pass of Linkwitz and
+// Riley of order 4.
+//
+// #### Usage
+//
+// ```
+// _ : lowChannel(N, cutoff, gain) : _
+// ```
+//
+// Where:
+//
+// * `N`: number of main channels in the sum at the input
+// * `cutoff`: of the low-pass (Hz)
+// * `gain`: linear
+//
+// #### Test
+//
+// ```
+// rr = library("roomreverb.lib");
+// no = library("noises.lib");
+// lowChannel_test = no.noise : rr.lowChannel(1, 120, 1);
+// ```
+//--------------------------------------------------------------------------------------
+declare lowChannel author "Grame, after VibeReverb by Pemace Electro";
+declare lowChannel license "GPL-3.0-only";
 // Low frequencies of a sum of N main channels, for their own loudspeaker.
 lowChannel(N, cutoff, gain) = /(N) : fi.lowpassLR4(cutoff) : *(gain);
 
+//----------------------`(rr.)foldDown`-------------------------------------------------
+// From 8 channels (left, right, centre, low frequencies, rear pair, side pair) to the 6, 2 or 1 that a host
+// asks, with the coefficients of ITU-R BS.775. The outputs beyond `channels` are to be ignored.
+//
+// #### Usage
+//
+// ```
+// si.bus(8) : foldDown(sevenOne, channels) : si.bus(8)
+// ```
+//
+// Where:
+//
+// * `sevenOne`: 1 when the side pair is in use (7.1), 0 for 5.1
+// * `channels`: number of outputs in use, 8, 6, 2 or 1
+//
+// #### Test
+//
+// ```
+// rr = library("roomreverb.lib");
+// os = library("oscillators.lib");
+// foldDown_test = par(i, 8, os.osc(100 * (i + 1))) : rr.foldDown(1, 2);
+// ```
+//--------------------------------------------------------------------------------------
+declare foldDown author "Grame, after VibeReverb by Pemace Electro";
+declare foldDown license "GPL-3.0-only";
 // From 8 channels (left, right, centre, low frequencies, rear pair, side pair) to 6, 2 or 1 (ITU-R BS.775).
 foldDown(sevenOne, channels) = \(l, r, c, low, bl, br, sl, sr).(front(l, c, back(bl, sl)), front(r, c, back(br, sr)) , c, low, back(bl, sl), back(br, sr), sl, sr) : (pair, si.bus(6)) with {
   g = sqrt(0.5);
@@ -231,7 +573,9 @@ foldDown(sevenOne, channels) = \(l, r, c, low, bl, br, sl, sr).(front(l, c, back
   pair(l, r) = ba.if(channels < 2, g * (l + r), l), r;
 };
 
-//=============================== The reverb =============================================
+//=============================== The reverb =========================================
+// The whole, one environment.
+//====================================================================================
 // Absorption of the material m (0 to 21) at 125, 250, 500, 1000, 2000 and 4000 Hz.
 _material(0) = (0.01, 0.01, 0.02, 0.02, 0.02, 0.03); // Concrete, smooth
 _material(1) = (0.10, 0.05, 0.06, 0.07, 0.09, 0.08); // Concrete block, painted
@@ -255,6 +599,33 @@ _material(18) = (0.24, 0.30, 0.33, 0.41, 0.43, 0.43); // Floor with wooden pews,
 _material(19) = (0.25, 0.26, 0.25, 0.25, 0.26, 0.23); // Open arcades, aisles and chapels
 _material(20) = (0.10, 0.45, 0.62, 0.64, 0.64, 0.64); // Rug and upholstered furniture
 _material(21) = (0.35, 0.50, 0.70, 0.81, 0.79, 0.75); // Audience, with aisles and stage
+//----------------------`(rr.)materialAbsorption`---------------------------------------
+// Absorption (0 to 1) of a surface, interpolated between the octaves from 125 Hz to 4 kHz. The materials, from 0:
+// smooth concrete, painted concrete block, brick, plaster on masonry, gypsum board on studs, rough stone,
+// marble or glazed tile, wood panelling, wood floor, large heavy panes, carpet on concrete, carpet on underlay,
+// heavy curtains, acoustic tiles, audience on upholstered seats, audience on wooden pews, walls of a hall,
+// treated walls, floor with wooden pews, open arcades, rug and upholstered furniture, audience with aisles.
+//
+// #### Usage
+//
+// ```
+// materialAbsorption(m, f) : _
+// ```
+//
+// Where:
+//
+// * `m`: number of the material, known at compile time
+// * `f`: frequency (Hz)
+//
+// #### Test
+//
+// ```
+// rr = library("roomreverb.lib");
+// materialAbsorption_test = rr.materialAbsorption(5, 1000);
+// ```
+//--------------------------------------------------------------------------------------
+declare materialAbsorption author "Grame, after VibeReverb by Pemace Electro";
+declare materialAbsorption license "GPL-3.0-only";
 materialAbsorption(m, f) = _materialBands(_material(m), f);
 _materialBands(a, f) = level(ba.if(f <= 125, 0, ba.if(f >= 4000, 5, log(f / 125) / log(2)))) with {
   level(x) = sum(i, 6, _nth(a, i) * max(0, 1 - abs(x - i)));
@@ -271,6 +642,79 @@ _scattered(from, offset, rate, scattering, decay, energy, out0, out1, t) = (t >=
   fade = ba.if(t > out0, _sq(cos(0.5 * ma.PI * min(1, (t - out0) / max(1e-4, out1 - out0)))), 1);
 };
 
+//----------------------`(rr.)reverb`---------------------------------------------------
+// A room, its source and its microphones. This environment has one field per parameter, with its usual
+// value; replace those of your room, by a number or a control, between brackets.
+//
+// `dryAndWet` takes a left and a right sound, and gives the direct sound as the microphones hear it,
+// then the reverb. `O` is the number of channels of each: 2, or 8 in the surround format (left, right,
+// centre, low frequencies, rear pair, side pair; the low frequencies are silent, see `lowChannel`).
+// `parts` separates the three parts: direct sound, early reflections, late field.
+// `decayTimeOf(b)` is the reverberation time (s) of the band `b`, from 0 to 11.
+//
+// | Field | Value |
+// | --- | --- |
+// | `format` | 0 stereo, 1 surround, 2 binaural; known at compile time |
+// | `shape` | plan of the room: 0 shoebox, 1 polygon, 2 basilica, 3 Latin cross, 4 rotunda |
+// | `roomWidth`, `roomLength`, `roomHeight` | m; every plan is within this width and this length |
+// | `size` | factor of the three dimensions and of the positions |
+// | `naveWidth`, `transeptDepth`, `rotundaSides`, `vaultRise` | of the plans 2 to 4 (m), number of sides, height of the vault over the walls (m) |
+// | `corners`, `corner(n, axis)` | of the polygon: number, and position in % of the width (`axis` 0) and of the length (1) |
+// | `temperature`, `humidity` | of the air: degrees Celsius, % |
+// | `absorption(surface, band)` | 0 to 1, of the walls (0), the ceiling (1) and the floor (2) in each of the 12 bands |
+// | `sourceX`, `sourceY`, `sourceZ` | m, from the left, from the front, from the floor |
+// | `sourceWidth`, `sourceAngle`, `directivity`, `monoSource` | distance of the left and right sounds (m), heading (degrees), 0 to 100 %, 1 to sum the inputs |
+// | `listenerX`, `listenerY`, `listenerZ`, `listenerAngle` | m and degrees |
+// | `micArray` | stereo: 0 A/B, 1 XY, 2 ORTF, 3 NOS, 4 Blumlein, 5 Decca tree, 6 mid-side |
+// | `micSpacing`, `micAngle`, `micPattern` | cm, degrees, 1 (omni) to 0 (figure of eight): to be set with the array |
+// | `centreForward`, `centreLevel` | of the centre of the Decca tree: cm, dB |
+// | `sevenOne`, `frontSpacing`, `frontForward`, `sideSpacing`, `rearSpacing`, `rearDistance`, `rearPattern`, `rearAngle` | surround tree: 1 for 7.1, cm, cm, cm, cm, cm, 1 to 0, degrees |
+// | `headRadius`, `torso`, `pinna`, `pinnaSize`, `pinnaAmount` | binaural: cm, 0 or 1, 0 or 1, %, % |
+// | `decayMode` | 0 from the room, 1 `bandDecay`, 2 from the room times `bandTrim` |
+// | `sabine`, `decay` | formula of `decayTime`, factor of all the times |
+// | `bandFreq(band)`, `bandDecay(band)`, `bandTrim(band)` | Hz, s, factor |
+// | `preDelay`, `earlyLevel`, `lateLevel`, `diffuseLevel` | ms, dB, dB, dB; -70 dB is silence |
+// | `scattering`, `width`, `spatialization` | %, 0 to 200 %, % |
+// | `order`, `matrix` | network: 0 to 5 for 4, 8, 12, 16, 24 or 32 lines; 0 Householder, 1 nested, 2 Hadamard |
+// | `diffusion`, `lineDiffusion`, `modRate`, `modDepth`, `matrixModulation`, `matrixRate` | %, %, Hz, ms, %, Hz |
+// | `maxRate` | highest sample rate to reserve memory for (Hz); known at compile time |
+//
+// faust-rs only.
+//
+// #### Usage
+//
+// ```
+// _,_ : reverb.dryAndWet : _,_,_,_
+// ```
+//
+// #### Example
+//
+// ```
+// import("stdfaust.lib");
+// rr = library("roomreverb.lib");
+//
+// // a stone chapel, whose length is a control
+// chapel = rr.reverb[
+//   roomWidth = 9; roomLength = hslider("length[unit:m]", 24, 12, 60, 0.1); roomHeight = 11;
+//   sourceX = 4.5; sourceY = 4; listenerX = 4.5; listenerY = 12;
+//   absorption(surface, band) = rr.materialAbsorption(5, chapel.bandFreq(band));
+// ];
+// process = chapel.dryAndWet : *(dry), *(dry), *(wet), *(wet) :> _, _ with {
+//   dry = 0.7;
+//   wet = hslider("wet", 0.5, 0, 1, 0.01) : si.smoo;
+// };
+// ```
+//
+// #### Test
+//
+// ```
+// rr = library("roomreverb.lib");
+// no = library("noises.lib");
+// reverb_test = no.noise, no.noise : rr.reverb[roomWidth = 8; roomLength = 11; roomHeight = 4; sourceX = 4; sourceY = 2; listenerX = 4; listenerY = 7; maxRate = 48000;].dryAndWet;
+// ```
+//--------------------------------------------------------------------------------------
+declare reverb author "Grame, after VibeReverb by Pemace Electro";
+declare reverb license "GPL-3.0-only";
 reverb = environment {
   // Room
   // Shape of the plan: 0 shoebox, 1 polygon, 2 basilica, 3 Latin cross, 4 rotunda
@@ -654,8 +1098,8 @@ reverb = environment {
   spread(g, d, r) = g2 + _sq(1 - g2) * x / max(0.1, 1 - g2 * x) with { g2 = g * g; x = exp(r * d); };
   theLate = (at(allSlots + 1), theRoom, medianTime) : ondemand(_named(1 + rooms, \(l).(result(_nth(l, rooms), l)))) with {
     result(mixing, l) = scale, delay, gain, start, from, offset, reflections, energy, out0, out1, mean * scale with {
-      row = rate * tables.orders + int(orderOf(l));
-      mean = tuned(_look(tables.means, row)); shortest = tuned(_look(tables.shortest, row)); longest = tuned(_look(tables.longest, row));
+      row = rate * _tables.orders + int(orderOf(l));
+      mean = tuned(_look(_tables.means, row)); shortest = tuned(_look(_tables.shortest, row)); longest = tuned(_look(_tables.longest, row));
       c = soundOf(l);
       offset = commonOf(l) / c;
       scale = aa.clip(0.25, 6, pathOf(l) / c * ma.SR / mean);
@@ -698,7 +1142,7 @@ reverb = environment {
     result(n, scale, start, centroid, order, l) = par(k, 12, _decaySection(freq, k, db(k))), ba.db2linear(whole), length, cos(angle), sin(angle) with {
       angle = 2 * ma.PI * (n / countOf(order) + modRate * (1 + 0.37 * n / 32) / ma.SR);
       freq(b) = _nth(l, 14 + b);
-      length = tuned(_look(tables.lengths, (rate * tables.orders + int(order)) * 32 + min(31, n))) * scale;
+      length = tuned(_look(_tables.lengths, (rate * _tables.orders + int(order)) * 32 + min(31, n))) * scale;
       delay = ba.if(n < 32, length, ma.SR * ba.if(n == 32, start, centroid)) : max(0) : _whole;
       db(k) = _whole(_nth(l, k) * delay);
       top = _nth(l, 13) * delay;
@@ -709,13 +1153,13 @@ reverb = environment {
   // While it runs, one tap of the diffuse field at each sample; the mean time of its energy, known at the end of each turn.
   theScatter = (running, scatteringOf0, middle0, lateAt(4), lateAt(5), lateAt(6), lateAt(7), lateAt(8), lateAt(9)) : ondemand(result) with {
     scatteringOf0 = theRoom : ba.selector(o1 + 83, rooms); middle0 = theRoom : ba.selector(o1 + 81, rooms);
-    result(scattering, decay, from, offset, reflections, energy, out0, out1) = u, _look(tables.signs, u) * sqrt(2 * e), mean with {
-      u = (+(1) ~ _) - 1 : %(tables.taps);
-      nominal = _look(tables.times, u);
+    result(scattering, decay, from, offset, reflections, energy, out0, out1) = u, _look(_tables.signs, u) * sqrt(2 * e), mean with {
+      u = (+(1) ~ _) - 1 : %(_tables.taps);
+      nominal = _look(_tables.times, u);
       t = int(nominal * ma.SR + 0.5) / ma.SR;
       e = _scattered(from, offset, reflections, scattering, decay, energy, out0, out1, t) * (0.0004 + 0.006 * nominal) * ma.SR;
       total(x) = x : (\(y, x).(ba.if(u == 0, 0, y) + x)) ~ _;
-      mean = ba.if(u == tables.taps - 1, ba.if(total(e) > 0, total(e * (t + offset)) / max(1e-30, total(e)), from + offset), _) ~ _;
+      mean = ba.if(u == _tables.taps - 1, ba.if(total(e) > 0, total(e * (t + offset)) / max(1e-30, total(e)), from + offset), _) ~ _;
     };
   };
   centroid = theScatter : !, !, _;
@@ -757,7 +1201,7 @@ reverb = environment {
   stored(n, w, x, i) = rwtable(n + 1, 0.0, int(w), x, i); // w = n when there is nothing to write
   wallCoef(j, f) = stored(8, ba.if(from(wallsAt, 8), position - wallsAt, 8), theWalls : ba.selector(f, 36), j);
   lineCoef(i, f) = stored(34, ba.if(from(linesAt, 34), position - linesAt, 34), theLines : ba.selector(f, 64), i);
-  scatterGain(i) = stored(tables.taps, ba.if(running, (theScatter : _, !, !), tables.taps), (theScatter : !, _, !), i);
+  scatterGain(i) = stored(_tables.taps, ba.if(running, (theScatter : _, !, !), _tables.taps), (theScatter : !, _, !), i);
   // Two sets of taps: each frame writes the one that is not heard, then fades to it.
   turn = at(0) : (+ ~ _) : %(2);
   written = ba.if(isEar, echoesAt + echoes, allSlots);
@@ -818,8 +1262,8 @@ reverb = environment {
   // The early diffuse field, on L outputs: 534 taps, on the sources in turn, in 8 groups with the signs of a Hadamard matrix.
   scattered(l, r) = par(g, 8, group(g)) <: par(k, L, (par(g, 8, *(walsh(k, g))) :> _)) with {
     line(0) = l : colour(33); line(1) = r : colour(33);
-    group(g) = sum(i, tables.members(g), tap(_nth(tables.member(g), i)));
-    tap(i) = line(i % 2) : de.delay(int(1.6 * maxRate) + 1, int(tables.time(i) * ma.SR + 0.5)) : *(scatterGain(i));
+    group(g) = sum(i, _tables.members(g), tap(_nth(_tables.member(g), i)));
+    tap(i) = line(i % 2) : de.delay(int(1.6 * maxRate) + 1, int(_tables.time(i) * ma.SR + 0.5)) : *(scatterGain(i));
   };
 
   //---- Network ----

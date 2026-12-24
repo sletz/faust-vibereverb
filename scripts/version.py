@@ -10,7 +10,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-FILES = {"dsp/roomreverb.lib": re.compile(r'^(declare version ")([^"]*)(";)', re.M),
+DECLARED = re.compile(r'^(declare version ")([^"]*)(";)', re.M)
+FILES = {**{f"dsp/{name}": DECLARED for name in ("roomreverb.lib", "vibereverb.dsp", "vibereverb_surround.dsp", "vibereverb_binaural.dsp", "demo.dsp")},
          "plugin/CMakeLists.txt": re.compile(r"^(project\(FaustVibeReverb VERSION )(\S+)( )", re.M),
          "plugin/config.h": re.compile(r'^(#define PLUG_VERSION_STR ")([^"]*)(")', re.M),
          "web/index.html": re.compile(r"(<small>version )([^<]*)(</small>)")}
@@ -27,7 +28,9 @@ if args and args[0] != "--notes":
         if name.endswith("config.h"):
             a, b, c = map(int, args[0].split("."))
             text = HEX.sub(f"#define PLUG_VERSION_HEX 0x{a << 16 | b << 8 | c:08x}", text)
-        (ROOT / name).write_text(text)
+        beside = ROOT / (name + ".new")
+        beside.write_text(text)
+        beside.replace(ROOT / name)   # a compiler that reads the file never sees half of it
 
 found = {name: [m[1] for m in pattern.findall((ROOT / name).read_text())] for name, pattern in FILES.items()}
 number = int(HEX.search((ROOT / "plugin/config.h").read_text())[1], 16)

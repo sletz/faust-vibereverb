@@ -11,7 +11,6 @@ FORMAT_vibereverb = 0
 FORMAT_vibereverb_surround = 1
 FORMAT_vibereverb_binaural = 2
 .PHONY: parity
-.SECONDARY:
 
 build/vibereverb:
 	git init -q $@
@@ -32,12 +31,18 @@ $(PROGRAMS:%=build/parity/%_dsp.h): build/parity/%_dsp.h: dsp/%.dsp dsp/vibereve
 $(REVERBS:%=build/parity/%_dsp.h): build/parity/%_dsp.h: tests/%.dsp dsp/vibereverb.dsp $(LIBS) plugin/faust-class.cpp build/parity/shim/ready
 	$(CPP) -cn Program $< -o $@
 
-$(REVERBS:%=build/parity/compare_%): build/parity/compare_%: tests/compare_reverb.cpp tests/settings.h tests/spaces.h build/parity/%_dsp.h $(REF:%=build/parity/%.o)
+$(REVERBS:%=build/parity/compare_%): build/parity/compare_%: tests/compare_reverb.cpp tests/settings.h tests/spaces.h build/parity/%_dsp.h $(REF:%=build/parity/%.o) | $(VIBEREVERB)
 	$(CXX) $(PARITYFLAGS) -DFORMAT=$(FORMAT_$*) $< $(REF:%=build/parity/%.o) -o $@
-$(PROGRAMS:%=build/parity/compare_%): build/parity/compare_%: tests/compare_chain.cpp tests/settings.h build/parity/%_dsp.h $(REF:%=build/parity/%.o)
+$(PROGRAMS:%=build/parity/compare_%): build/parity/compare_%: tests/compare_chain.cpp tests/settings.h build/parity/%_dsp.h $(REF:%=build/parity/%.o) | $(VIBEREVERB)
 	$(CXX) $(PARITYFLAGS) -DFORMAT=$(FORMAT_$*) $< $(REF:%=build/parity/%.o) -o $@
 
+# The WebAssembly of the page against the C++ of the plugin
+$(PAGES:%=build/parity/render_%): build/parity/render_%: tests/render.cpp build/parity/%_dsp.h
+	$(CXX) -std=c++17 -O1 -ffp-contract=off -I build/parity -DHEADER='"$*_dsp.h"' $< -o $@
+
 # The worst accepted: of the direct sound, of the reflections, of the late field; then of the whole without its late field.
-parity: $(REVERBS:%=build/parity/compare_%) $(PROGRAMS:%=build/parity/compare_%)
+parity: $(REVERBS:%=build/parity/compare_%) $(PROGRAMS:%=build/parity/compare_%) $(PAGES:%=build/parity/render_%)
 	for f in $(REVERBS); do build/parity/compare_$$f -80 -62 -40 || exit 1; done
 	for f in $(PROGRAMS); do build/parity/compare_$$f -78 || exit 1; done
+	for f in $(PAGES); do build/parity/render_$$f build/parity/$$f.f64 && $(NODE) tests/web_parity.mjs $$f build/parity/$$f.f64 || exit 1; done
+	FAUSTPROBE="$(FAUSTPROBE)" $(NODE) tests/eq_curve.mjs

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f5f5f3">
+<meta name="description" content="A reverb computed from a room, its walls and the microphones, in the browser: the Faust port of VibeReverb.">
+<title>Faust VibeReverb</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%231f2f5c'/%3E%3Cpath d='M10 9h20v22H10zM14 26l6-13 6 13' stroke='%23f5f5f3' stroke-width='2.5' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Faust VibeReverb <small>version 0.5.0</small></h1>
+  <select id="preset" aria-label="Preset"></select>
+  <select id="format" aria-label="Output format"><option value="vibereverb">Stereo</option><option value="vibereverb_binaural">Binaural (headphones)</option></select>
+  <label class="check"><input type="checkbox" id="bypass"> Bypass</label>
+  <canvas id="meter" width="220" height="44" aria-hidden="true"></canvas>
+</header>
+<nav aria-label="Sound">
+  <button id="audio" class="lit">Start audio</button>
+  <span>Sound:</span>
+  <button data-sound="0">Drum</button><button data-sound="1">Marimba</button><button data-sound="2">Voice</button><button data-sound="3">Click</button>
+  <button id="mic" title="The microphone of the computer: use headphones">Microphone</button>
+  <label class="button">File…<input type="file" id="file" accept="audio/*" hidden></label>
+  <span id="status" role="status">Audio is off</span>
+</nav>
+<div id="tabs" role="tablist"></div>
+<main id="panes"></main>
+<section id="levels" aria-label="Levels"></section>
+<footer>
+  <p>Drag a knob up or down, double click it for its usual value, click its number to type one. On the plan, drag the source (S), the listener (L) and the end of their arrows.</p>
+  <p>The room is computed, no response was recorded: image sources for the first reflections, then a network of delays tuned to the decay that the walls and the air give in twelve bands. The DSP is <a href="https://faust.grame.fr">Faust</a> compiled to WebAssembly by faust-rs, a port of <a href="https://github.com/pemaceelectro-cmd/VibeReverb">VibeReverb</a> by Pemace Electro (GPL-3.0). <a href="https://github.com/sletz/faust-vibereverb">Source, library and plugin</a> (with 5.1 and 7.1).</p>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
