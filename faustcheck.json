@@ -5,7 +5,12 @@
   "faustprobe": "rust",
   "cases": [
     {
-      "dsp": "dsp/vibereverb.dsp"
+      "dsp": "dsp/vibereverb.dsp",
+      "options": {
+        "clicks": {
+          "controls": "/(Input|Dry|Wet|Pre-delay|Early|Late|Diffuse|Width|Spatialization|Direct_in_wet|Output|Bypass|Size|Decay|Source_X|Listener_X|Listener_angle|Mic_angle|FDN_order|Room_width)$"
+        }
+      }
     },
     {
       "dsp": "tests/equalizer.dsp",
@@ -36,6 +41,9 @@
       "faust": "faust-rs"
     },
     "precision": {
+      "faust": "faust-rs"
+    },
+    "clicks": {
       "faust": "faust-rs"
     }
   }
