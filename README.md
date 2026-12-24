@@ -25,6 +25,7 @@ GPL-3.0). All the signal processing is Faust, the design of the filters included
 | [`dsp/roomreverb.lib`](dsp/roomreverb.lib) | the library, prefix `rr`: the reverb, its acoustics, its matrices, an equalizer, a fold-down |
 | `dsp/vibereverb.dsp` | the whole program in stereo; `vibereverb_surround.dsp` (5.1 and 7.1), `vibereverb_binaural.dsp` and `vibereverb_ambisonics.dsp` are the same with another format |
 | `dsp/demo.dsp` | the dry sounds of the web page: a drum, a marimba, a voice, a click |
+| `dsp/ambisonics_decoder.dsp` | the Ambisonic decoder of the web page, for headphones, 5.1 and 7.1 |
 | [`presets/spaces.json`](presets/spaces.json) | the ten spaces of VibeReverb, each in three tones |
 | [`plugin/`](plugin) | the iPlug2 plugin: standalone, VST3, CLAP, Audio Unit |
 | [`web/`](web) | the page and its AudioWorklet |
@@ -114,6 +115,38 @@ dry sounds, a sound file or the microphone (with headphones) in the room, in ste
 headphones. A surround format is loaded and computed only while it is chosen; it needs an audio output of 6 or 8 channels, and is
 folded down to stereo without one.
 
+### Ambisonics in the page
+
+The page has its own decoder, so the order 4 can be heard at once. Three more formats:
+
+- **Ambisonics (headphones)**. *Turn your head* turns you in the sound: the room is not computed again. The sound is decoded for 32
+  points of a sphere, and the browser plays each through its model of a head.
+- **Ambisonics (loudspeakers)**. For 5.1 or 7.1, by the outputs of your interface; with two, an XY pair. Or for **your own
+  loudspeakers**, up to 32, from a CSV file.
+- **Ambisonics (25 channels, AmbiX)**. The channels as they are, for a decoder after the page. This format appears once the audio has
+  started, on an interface of 25 outputs or more.
+
+The CSV file has a line for each loudspeaker, with its position in metres: `X` to the right, `Y` ahead, `Z` above the floor. Give the
+height of your ears next to the button. The page never sends the file anywhere. It starts like this:
+
+```csv
+output,name,X,Y,Z
+1,L,-1.8,3.1,1.2
+2,R,1.8,3.1,1.2
+3,Top,0,0,3.2
+4,SW,-2.4,3.6,0.4
+```
+
+- With `A` and `E` in place of `X`, `Y`, `Z`, it gives directions in degrees, seen by the listener: azimuth to the right, elevation up.
+- The output is the first column when it has no name, or when it is called `output`; otherwise the lines are the outputs in order.
+- A name that starts with `SW`, `SUB` or `LFE` is a subwoofer: it stays silent.
+- Semicolons with decimal commas, as spreadsheets write them in French, are read too.
+- The loudspeakers must surround you. None is needed below or above: the decoder shares the sound of these directions among the nearest.
+- The distances are not corrected: set the levels and the delays of the loudspeakers in your interface or your console.
+
+The decoder of a file is All-Round Ambisonic Decoding (Zotter and Frank), computed by `web/layout.js`, because an irregular dome makes
+a direct inversion of the harmonics unstable.
+
 ## Checked
 
 ### Against the original
@@ -137,7 +170,7 @@ Time taken on one core of an Apple M5 at 48 kHz, 16 lines, once the design is at
 | --- | ---: | ---: | ---: | ---: |
 | Plugin | 8 % | 20 % | 9 % | 10 % |
 | Plugin, while a control moves | 12 % | 31 % | 14 % | 17 % |
-| Web page | 17 % | 37 % | 30 % | - |
+| Web page | 17 % | 37 % | 30 % | 37 % |
 
 Ambisonics costs the same at every order: the order 4 is computed, and the channels asked for are kept. An image source has one
 delay there, whatever the number of channels, against one for each microphone in the other formats.
@@ -161,6 +194,17 @@ with the stereo format of the port:
 | Direct sound and reflections: two cardioids of the order 1 against the XY pair of the stereo format | 4 rooms | -250 dB |
 | Late field: power of each degree against that of a diffuse field | 4 rooms | 0.2 dB |
 | Late field: highest correlation of two channels among 25 (0: independent) | 4 rooms | 0.08 |
+
+`make web-test` checks the decoders of the page:
+
+| | Worst difference |
+| --- | ---: |
+| The 32 points of the sphere, the head turned or not, against the harmonics | -313 dB |
+| The loudspeakers of a file: what the page plays against its matrix | -141 dB |
+| A dome of 25 loudspeakers: where a sound is heard, from 30 degrees below the ears up | 5.5 degrees |
+| A cube of 8 loudspeakers: the same, in every direction | 17 degrees |
+
+Where a sound is heard is computed (the energy vector of Gerzon), not measured with listeners.
 
 ## Known differences with the original
 

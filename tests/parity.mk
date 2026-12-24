@@ -41,7 +41,7 @@ build/parity/shim/ready:
 $(REF:%=build/parity/%.o): build/parity/%.o: build/parity/shim/ready | $(VIBEREVERB)
 	$(CXX) $(PARITYFLAGS) -c $(VIBEREVERB)/src/dsp/$*.cpp -o $@
 
-$(PORTED:%=build/parity/%_dsp.h): build/parity/%_dsp.h: dsp/%.dsp dsp/vibereverb.dsp $(LIBS) plugin/faust-class.cpp build/parity/shim/ready
+$(PAGES:%=build/parity/%_dsp.h): build/parity/%_dsp.h: dsp/%.dsp dsp/vibereverb.dsp $(LIBS) plugin/faust-class.cpp build/parity/shim/ready
 	$(CPP) -cn Program $< -o $@
 $(HEARD:%=build/parity/%_dsp.h): build/parity/%_dsp.h: tests/%.dsp dsp/vibereverb.dsp $(LIBS) plugin/faust-class.cpp build/parity/shim/ready
 	$(CPP) -cn Program $< -o $@

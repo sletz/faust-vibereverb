@@ -1,5 +1,10 @@
 # Changes
 
+## Unreleased
+
+- **Ambisonics in the web page**, with its own decoder: for headphones, where you can turn your head; for 5.1 and 7.1; for your own
+  loudspeakers, up to 32, from a CSV file of their positions; or as 25 channels, for a decoder of your own.
+
 ## 0.6.0
 
 - **Ambisonics**, a format that VibeReverb does not have: orders 1 to 4, in the AmbiX convention (ACN, SN3D). Choose it in the VST3 or the

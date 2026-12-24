@@ -16,11 +16,11 @@ FAUST_ARCH_DIR ?= $(shell $(FAUST) --archdir)
 VIBEREVERB ?= build/vibereverb
 
 PROGRAMS = vibereverb vibereverb_surround vibereverb_binaural vibereverb_ambisonics
-PAGES = vibereverb vibereverb_surround vibereverb_binaural
+PAGES = $(PROGRAMS)
 LIBS = dsp/roomreverb.lib dsp/roomtables.lib
 CPP = $(FAUSTRS) -lang cpp -double -i --timeout 0 -A "$(FAUST_ARCH_DIR)" -I "$(FAUST_INC_DIR)" -I dsp -a plugin/faust-class.cpp
 
-.PHONY: help check check-lib lib-doc check-robust stability ambisonics tables cpp web web-serve iplug2 plugin
+.PHONY: help check check-lib lib-doc check-robust stability ambisonics tables cpp web web-serve web-test iplug2 plugin
 .DELETE_ON_ERROR:
 
 help:
@@ -32,7 +32,8 @@ help:
 	  '  make check-robust  faustcheck: extremes, jumps, reinit, long, sr, precision, clicks (faustcheck.json); then every control at its bounds' \
 	  '  make web           Compile the programs of the page to web/wasm (committed)' \
 	  '  make web-serve     Serve the page on http://127.0.0.1:$(PORT)/web/' \
-	  '  make cpp           Write the C++ of the programs and the presets to generated/' \
+	  '  make web-test      The Ambisonics of the page: its decoder, the loudspeakers of a file, its AudioWorklet' \
+  '  make cpp           Write the C++ of the programs and the presets to generated/' \
 	  '  make iplug2        Download iPlug2 and the VST3 and CLAP SDKs to build/iPlug2, at pinned versions' \
 	  '  make plugin        Build the plugin: build/plugin/out/FaustVibeReverb.{app,vst3,clap,component}' \
 	  '  make parity        The reverb and what surrounds it, in the three formats, against VibeReverb' \
@@ -80,12 +81,16 @@ generated/Presets.h web/presets.js: %: scripts/embed_presets.py presets/spaces.j
 	$(PYTHON) scripts/embed_presets.py $@
 
 # ---- Web
-web: $(PAGES:%=web/wasm/%.wasm) web/wasm/demo.wasm web/presets.js
+web: $(PAGES:%=web/wasm/%.wasm) web/wasm/ambisonics_decoder.wasm web/wasm/demo.wasm web/presets.js
 
 web/wasm/%.wasm: dsp/%.dsp dsp/vibereverb.dsp $(LIBS)
 	@mkdir -p web/wasm
 	$(FAUSTRS) -lang wasm -double --timeout 0 -I dsp $< -o $@
 	$(WASMOPT) $@ -o $@
+
+web-test:
+	$(NODE) tests/layout.mjs
+	$(NODE) tests/processor.mjs
 
 web-serve:
 	$(PYTHON) scripts/web_serve.py $(PORT)

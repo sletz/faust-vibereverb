@@ -1,6 +1,7 @@
-// The page: the controls of dsp/vibereverb.dsp, of its surround and of its binaural programs, by name, in the tabs of the plugin.
+// The page: the controls of dsp/vibereverb.dsp and of its other formats, by name, in the tabs of the plugin.
 import { controlKey, uiItems } from "./faust-wasm-dsp.js";
 import { decibels } from "./eq-curve.js";
+import { decoderMatrix, POINTS, readLayout } from "./layout.js";
 import { BANDS, EVERY, MATERIALS, SPACES, TONES } from "./presets.js";
 
 const $ = (id) => document.getElementById(id), css = getComputedStyle(document.documentElement);
@@ -11,8 +12,8 @@ const numbered = (format, n) => format.replace("%", String(n).padStart(2));
 const twelve = (format) => BANDS.map((_, b) => numbered(format, b + 1));
 const shown = (v, unit = "") => (Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2)) + (unit && ` ${unit}`);
 
-// ---- The controls of the three programs. The code of a program is fetched the first time its format is chosen.
-const names = ["vibereverb", "vibereverb_surround", "vibereverb_binaural", "demo"];
+// ---- The controls of the programs. The code of a program is fetched the first time its format is chosen.
+const reverbs = ["vibereverb", "vibereverb_surround", "vibereverb_binaural", "vibereverb_ambisonics"], names = [...reverbs, "ambisonics_decoder", "demo"];
 const jsons = Object.fromEntries(await Promise.all(names.map(async (name) => [name, await (await fetch(`wasm/${name}.json`)).json()])));
 const compiled = {};
 const program = (name) => (compiled[name] ??= (async () => {
@@ -20,22 +21,24 @@ const program = (name) => (compiled[name] ??= (async () => {
   if (!answer.ok) throw new Error(`${name}.wasm: ${answer.status}`);
   return { json: jsons[name], module: await WebAssembly.compile(await answer.arrayBuffer()) };
 })().catch((e) => { delete compiled[name]; throw e; }));
-const formats = { stereo: "vibereverb", "5.1": "vibereverb_surround", "7.1": "vibereverb_surround", binaural: "vibereverb_binaural" };
+const formats = { stereo: "vibereverb", "5.1": "vibereverb_surround", "7.1": "vibereverb_surround", binaural: "vibereverb_binaural", sphere: "vibereverb_ambisonics", loudspeakers: "vibereverb_ambisonics", raw: "vibereverb_ambisonics" };
 const controls = new Map();
-for (const name of names.slice(0, 3)) for (const item of uiItems(jsons[name].ui)) {
-  if (item.type.endsWith("bargraph") || controls.has(item.label)) continue;
+for (const name of reverbs) for (const item of uiItems(jsons[name].ui)) {
+  if (item.type.endsWith("bargraph")) continue;
+  const known = controls.get(item.label);
+  if (known) { known.max = Math.max(known.max, item.max ?? 1); continue; } // 8 output channels in surround, 25 in Ambisonics
   const meta = Object.assign({}, ...(item.meta ?? [])), toggle = item.type === "checkbox";
   const choices = [...(meta.style ?? "").matchAll(/'([^']*)':/g)].map((m) => m[1]);
   controls.set(item.label, { key: controlKey(item.address), min: item.min ?? 0, max: item.max ?? 1, step: item.step ?? 1, init: item.init ?? 0, unit: meta.unit ?? "", log: meta.scale === "log", toggle, choices, value: item.init ?? 0, seen: [] });
 }
 const get = (name) => controls.get(name).value;
 let node = null, pending = [], redraw = true;
-function set(name, value) {
+function set(name, value, changes = pending) {
   const c = controls.get(name);
   value = clamp(Math.round(value / c.step) * c.step, c.min, c.max);
   if (value === c.value) return;
   c.value = value;
-  pending.push([c.key, value]);
+  changes.push([c.key, value]);
   redraw = true;
   for (const f of c.seen) f(value);
 }
@@ -328,28 +331,35 @@ $("preset").onchange = ({ target }) => {
 $("bypass").onchange = ({ target }) => set("Bypass", target.checked ? 1 : 0);
 
 // ---- Audio
-let context = null, source = null, starting = null, channels = 2, playing = "";
+let context = null, source = null, starting = null, channels = 2, outputs = 2, playing = "";
 const pressed = (button) => document.querySelectorAll("nav button, nav .button").forEach((b) => { if (b.id !== "audio") b.setAttribute("aria-pressed", String(b === button)); });
 function start() {
   starting ??= (async () => {
     $("status").textContent = "Starting…";
-    playing = formats[$("format").value];
-    const [reverb, demo] = await Promise.all([program(playing), program("demo")]);
+    const demo = await program("demo");
     context = new AudioContext({ latencyHint: "playback" });
     // Loudspeakers for 5.1 or 7.1, in the order left, right, centre, low frequencies, rear pair, side pair; or 2 channels.
     const most = context.destination.maxChannelCount;
     channels = most >= 8 ? 8 : most >= 6 ? 6 : 2;
-    if (channels > 2) Object.assign(context.destination, { channelCount: channels, channelInterpretation: "discrete" });
+    // More for the loudspeakers of a file, or, from 25, for the Ambisonic channels as they are and a decoder after the page.
+    outputs = most > 8 ? Math.min(32, most) : channels;
+    fit();
+    $("raw").hidden = $("raw").disabled = outputs < 25;
+    if (outputs > 2) Object.assign(context.destination, { channelCount: outputs, channelInterpretation: "discrete" });
     await context.audioWorklet.addModule("reverb-processor.js");
-    node = new AudioWorkletNode(context, "vibereverb", { outputChannelCount: [channels], processorOptions: { reverb, demo } });
+    chooseFormat();
+    const chosen = await programs();
+    playing = chosen.id;
+    node = new AudioWorkletNode(context, "vibereverb", { numberOfOutputs: 2, outputChannelCount: [outputs, 32], processorOptions: { ...chosen, demo } });
     node.port.onmessage = ({ data }) => { if (data.decay.some((d, i) => Math.abs(d - decay[i]) > 1e-4)) { decay = data.decay; redraw = true; } peak = data.peak; };
     node.onprocessorerror = () => { $("status").textContent = "The audio has stopped: load the page again"; };
-    node.connect(context.destination);
-    chooseFormat();
+    node.connect(context.destination, 0);
+    if (chosen.decoded === "sphere") heads(true);
     send({ set: [...controls.values()].map((c) => [c.key, c.value]) });
+    turn();
     if (!source) sound(0);
     redraw = true;
-    if (formats[$("format").value] !== playing) $("format").onchange(); // chosen while the audio started
+    if (chosen.format !== $("format").value) $("format").onchange(); // chosen while the audio started
   })().catch((e) => { starting = null; $("status").textContent = `No audio: ${e.message}`; throw e; });
   return starting;
 }
@@ -357,7 +367,7 @@ const stopSource = () => { source?.stop?.(); source?.disconnect(); source?.media
 function sound(i) { stopSource(); pressed(document.querySelector(`[data-sound="${i}"]`)); send({ demo: [["Sound", i], ["Play", 1]].map(([n, v]) => [demoKey(n), v]) }); }
 const demoKey = (label) => controlKey(uiItems(jsons.demo.ui).find((i) => i.label === label).address);
 function play(next, button) { stopSource(); send({ demo: [[demoKey("Play"), 0]] }); source = next; source.connect(node); pressed(button); }
-const state = () => { const on = context?.state === "running"; $("audio").textContent = on ? "Stop audio" : "Start audio"; $("audio").classList.toggle("lit", !on); $("status").textContent = on ? `${(context.sampleRate / 1000).toFixed(1)} kHz${heard() < speakers() ? `, ${$("format").value} played on ${heard()} channels` : ""}` : "Audio is off"; };
+const state = () => { const on = context?.state === "running"; $("audio").textContent = on ? "Stop audio" : "Start audio"; $("audio").classList.toggle("lit", !on); $("status").textContent = on ? `${(context.sampleRate / 1000).toFixed(1)} kHz${heard() < speakers() ? `, ${$("format").value} played on ${heard()} channels` : ""}${$("format").value === "loudspeakers" && note ? `, ${note}` : ""}` : "Audio is off"; };
 $("audio").onclick = async () => { if (context?.state === "running") await context.suspend(); else { await start(); await context.resume(); } state(); };
 document.querySelectorAll("[data-sound]").forEach((b) => { b.onclick = async () => { await start(); await context.resume(); state(); sound(Number(b.dataset.sound)); }; });
 $("mic").onclick = async ({ currentTarget }) => {
@@ -375,31 +385,94 @@ $("file").onchange = async ({ target }) => {
   target.value = "";
 };
 // The channels of the format, and those heard: with fewer outputs, the program itself folds the surround down.
-const speakers = () => ({ "5.1": 6, "7.1": 8 })[$("format").value] ?? 2;
-const heard = () => Math.min(speakers(), channels);
-const chooseFormat = () => { set("7.1", speakers() === 8 ? 1 : 0); set("Output channels", speakers() > 2 ? heard() : 8); };
+const speakers = () => ({ "5.1": 6, "7.1": 8, loudspeakers: fitted ? Math.max(...fitted.map((s) => s.output)) + 1 : channels, raw: 25 })[$("format").value] ?? 2;
+const heard = () => Math.min(speakers(), $("format").value.endsWith(".1") ? channels : outputs);
+// The loudspeakers of a file that have an output here, and the matrix that decodes for them.
+let layout = null, fitted = null, fits = 0, note = "";
+function fit() {
+  fitted = null; note = ""; fits += 1;
+  if (!layout) return;
+  const there = layout.filter((s) => !context || s.output <= outputs), without = layout.length - there.length;
+  try { fitted = decoderMatrix(there); note = `${there.length} loudspeakers${without ? `, ${without} more without an output` : ""}`; }
+  catch (e) { note = without ? `the file has ${layout.length} loudspeakers, ${there.length} of them with an output here` : e.message; }
+}
+let file = null;
+async function readFile() {
+  if (!file) return;
+  try { layout = readLayout(file, Number($("ears").value)); fit(); await $("format").onchange(); if (!node) $("status").textContent = note; }
+  catch (e) { $("status").textContent = `This file cannot be used: ${e.message}`; }
+}
+$("csv").onchange = async ({ target }) => { file = await target.files[0].text(); target.value = ""; await readFile(); };
+$("ears").onchange = readFile;
+// Ambisonics go through a decoder of the page, but for two loudspeakers: the program itself makes an XY pair.
+const decoding = () => { const format = $("format").value; return format === "loudspeakers" ? (fitted ? "layout" : channels > 2 ? format : "") : format === "sphere" ? format : ""; };
+const ambisonic = () => formats[$("format").value] === "vibereverb_ambisonics";
+const chooseFormat = (changes) => { set("7.1", speakers() === 8 ? 1 : 0, changes); set("Output channels", ambisonic() ? (decoding() || $("format").value === "raw" ? 25 : 2) : speakers() > 2 ? heard() : 8, changes); };
+async function programs() {
+  const format = $("format").value, decoded = decoding();
+  const [reverb, decoder] = await Promise.all([program(formats[format]), ["sphere", "loudspeakers"].includes(decoded) ? program("ambisonics_decoder") : undefined]);
+  return { format, reverb, decoder, decoded, matrix: decoded === "layout" ? fitted : undefined, id: `${formats[format]} ${decoded === "layout" ? fits : ""} ${format === "raw" ? format : decoded}` };
+}
+// The points of dsp/ambisonics_decoder.dsp, each heard through the heads of the browser.
+let sphere = null, ears = [];
+function heads(on) {
+  if (!sphere) {
+    if (!on) return;
+    sphere = new ChannelSplitterNode(context, { numberOfOutputs: POINTS.length });
+    const both = new GainNode(context, { channelCount: 2, channelCountMode: "explicit" }), sides = new ChannelSplitterNode(context, { numberOfOutputs: 2 });
+    POINTS.forEach(([ahead, left, up], i) => {
+      sphere.connect(new PannerNode(context, { panningModel: "HRTF", positionX: -left, positionY: up, positionZ: -ahead }), i).connect(both);
+    });
+    both.connect(context.destination);
+    both.connect(sides);
+    ears = [0, 1].map((side) => { const ear = new AnalyserNode(context, { fftSize: 2048 }); sides.connect(ear, side); return ear; });
+  }
+  if (on) node.connect(sphere, 1); else node.disconnect(sphere, 1);
+}
+const inEar = new Float32Array(2048);
+const earPeak = (ear) => { ear.getFloatTimeDomainData(inEar); return inEar.reduce((m, x) => Math.max(m, Math.abs(x)), 0); };
+// The head, to the right when positive. Only the decoder moves: the room is not computed again.
+const decoderKey = (label) => controlKey(uiItems(jsons.ambisonics_decoder.ui).find((i) => i.label === label).address);
+function turn() {
+  const angle = Number($("head").value);
+  $("angle").textContent = angle ? `${Math.abs(angle)}° ${angle > 0 ? "right" : "left"}` : "ahead";
+  send({ head: [[decoderKey("Head angle"), $("format").value === "sphere" ? -angle : 0], [decoderKey("7.1"), channels === 8 ? 1 : 0]] });
+}
+$("head").oninput = turn;
+$("head").ondblclick = () => { $("head").value = 0; turn(); };
 $("format").onchange = async () => {
-  const format = $("format").value;
-  chooseFormat();
+  const format = $("format").value, first = [];
+  $("heading").hidden = format !== "sphere";
+  $("room").hidden = format !== "loudspeakers";
+  chooseFormat(first);                                   // these controls are for the program to come
   if (!node) return;
   try {
     if (!compiled[formats[format]]) $("status").textContent = "Loading…";
-    const next = await program(formats[format]);
-    if ($("format").value !== format) return;             // another one was chosen meanwhile
-    if (formats[format] !== playing) { playing = formats[format]; send({ reverb: next }); }
+    const next = await programs();
+    if (next.format !== $("format").value) return;        // another one was chosen meanwhile
+    if (next.id === playing) send({ set: first });
+    else {
+      const before = playing.endsWith("sphere"), now = next.decoded === "sphere";
+      playing = next.id;
+      if (now && !before) heads(true);
+      send({ ...next, first });
+      if (before && !now) setTimeout(() => { if (!playing.endsWith("sphere")) heads(false); }, 300);
+    }
+    turn();
     state();
   } catch (e) { $("status").textContent = `No ${format}: ${e.message}`; }
 };
 
 // ---- Every frame: what has changed goes to the audio thread and to the graphs
-let peak = new Array(8).fill(0), level = new Array(8).fill(0);
+let peak = new Array(32).fill(0), level = new Array(32).fill(0);
 (function frame() {
   if (pending.length) { send({ set: pending }); pending = []; }
   if (redraw) { redraw = false; for (const g of graphs) g.render(); }
   const g = $("meter").getContext("2d");
   g.clearRect(0, 0, 220, 44);
-  level = level.map((l, c) => Math.max(peak[c], l * 0.93));
-  const bars = heard(), high = (46 - 3 * bars) / bars;
-  level.slice(0, bars).forEach((l, c) => { const db = 20 * Math.log10(Math.max(l, 1e-4)); g.fillStyle = color("line"); g.fillRect(0, (high + 3) * c, 220, high); g.fillStyle = db > 0 ? "#aa322d" : color("accent"); g.fillRect(0, (high + 3) * c, 220 * clamp((db + 60) / 66, 0, 1), high); });
+  const now = playing.endsWith("sphere") ? ears.map(earPeak) : peak;
+  level = level.map((l, c) => Math.max(now[c] ?? 0, l * 0.93));
+  const bars = heard(), gap = bars > 8 ? 0.5 : 3, high = (43 + gap - gap * bars) / bars;
+  level.slice(0, bars).forEach((l, c) => { const db = 20 * Math.log10(Math.max(l, 1e-4)); g.fillStyle = color("line"); g.fillRect(0, (high + gap) * c, 220, high); g.fillStyle = db > 0 ? "#aa322d" : color("accent"); g.fillRect(0, (high + gap) * c, 220 * clamp((db + 60) / 66, 0, 1), high); });
   requestAnimationFrame(frame);
 })();

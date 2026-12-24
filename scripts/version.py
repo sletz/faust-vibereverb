@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DECLARED = re.compile(r'^(declare version ")([^"]*)(";)', re.M)
-FILES = {**{f"dsp/{name}": DECLARED for name in ("roomreverb.lib", "vibereverb.dsp", "vibereverb_surround.dsp", "vibereverb_binaural.dsp", "vibereverb_ambisonics.dsp", "demo.dsp")},
+FILES = {**{f"dsp/{name}": DECLARED for name in ("roomreverb.lib", "vibereverb.dsp", "vibereverb_surround.dsp", "vibereverb_binaural.dsp", "vibereverb_ambisonics.dsp", "ambisonics_decoder.dsp", "demo.dsp")},
          "plugin/CMakeLists.txt": re.compile(r"^(project\(FaustVibeReverb VERSION )(\S+)( )", re.M),
          "plugin/config.h": re.compile(r'^(#define PLUG_VERSION_STR ")([^"]*)(")', re.M),
          "web/index.html": re.compile(r"(<small>version )([^<]*)(</small>)")}

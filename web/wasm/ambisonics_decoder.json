@@ -1,0 +1,92 @@
+{
+	"name": "Ambisonics decoder",
+	"filename": "ambisonics_decoder.dsp",
+	"version": "0.10.0",
+	"compile_options": "-lang wasm -double",
+	"library_list": ["/usr/local/share/faust/stdfaust.lib","/usr/local/share/faust/hoa.lib","/usr/local/share/faust/maths.lib","/usr/local/share/faust/signals.lib","/usr/local/share/faust/platform.lib","dsp/roomreverb.lib","/usr/local/share/faust/basics.lib","/usr/local/share/faust/routes.lib","/usr/local/share/faust/filters.lib","/usr/local/share/faust/aanl.lib"],
+	"include_pathnames": ["dsp","/usr/local/share/faust","/usr/share/faust"],
+	"size": 2648,
+	"inputs": 25,
+	"outputs": 40,
+	"sr_index": 0,
+	"meta": [ 
+		{ "aanl.lib/clip:deprecated": "internal helper, renamed _clip" },
+		{ "aanl.lib/name": "Faust Antialiased Nonlinearities" },
+		{ "aanl.lib/version": "1.6.2" },
+		{ "author": "Grame" },
+		{ "basics.lib/name": "Faust Basic Element Library" },
+		{ "basics.lib/version": "1.23.10" },
+		{ "compile_options": "-lang wasm -double" },
+		{ "filename": "ambisonics_decoder.dsp" },
+		{ "filters.lib/name": "Faust Filters Library" },
+		{ "filters.lib/svf:author": "Oleg Nesterov" },
+		{ "filters.lib/svf:copyright": "Copyright (C) 2020 Oleg Nesterov <oleg@redhat.com>" },
+		{ "filters.lib/svf:license": "LicenseRef-STK-4.3" },
+		{ "filters.lib/version": "1.13.7" },
+		{ "hoa.lib/author": "Alain Bonardi" },
+		{ "hoa.lib/author": "Eliott Paris" },
+		{ "hoa.lib/author": "Julien Colafrancesco" },
+		{ "hoa.lib/author": "Paul Goutmann" },
+		{ "hoa.lib/author": "Pierre Guillot" },
+		{ "hoa.lib/author": "Wargreen" },
+		{ "hoa.lib/copyright": "2012-2013 Guillot, Paris, Colafrancesco, CICM labex art H2H, U. Paris 8, 2019 Wargreen, 2022 Bonardi, Goutmann" },
+		{ "hoa.lib/name": "High Order Ambisonics library" },
+		{ "hoa.lib/version": "1.5.4" },
+		{ "license": "GPL-3.0-only" },
+		{ "maths.lib/author": "GRAME" },
+		{ "maths.lib/copyright": "GRAME" },
+		{ "maths.lib/license": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception" },
+		{ "maths.lib/name": "Faust Math Library" },
+		{ "maths.lib/version": "2.9.6" },
+		{ "name": "Ambisonics decoder" },
+		{ "platform.lib/name": "Generic Platform Library" },
+		{ "platform.lib/version": "1.3.2" },
+		{ "roomreverb.lib/ambisonicGains:author": "Grame" },
+		{ "roomreverb.lib/ambisonicGains:license": "GPL-3.0-only" },
+		{ "roomreverb.lib/author": "Grame, after VibeReverb by Pemace Electro" },
+		{ "roomreverb.lib/copyright": "Copyright (C) 2026 Pemace Electro (VibeReverb), Grame (Faust port)" },
+		{ "roomreverb.lib/license": "GPL-3.0-only" },
+		{ "roomreverb.lib/name": "Room reverb library" },
+		{ "roomreverb.lib/version": "0.6.0" },
+		{ "routes.lib/name": "Faust Signal Routing Library" },
+		{ "routes.lib/version": "1.4.1" },
+		{ "signals.lib/name": "Faust Routing Library" },
+		{ "signals.lib/version": "1.8.3" },
+		{ "version": "0.6.0" }
+	],
+	"ui": [ 
+		{
+			"type": "vgroup",
+			"label": "Ambisonics decoder",
+			"items": [ 
+				{
+					"type": "hslider",
+					"label": "Head angle",
+					"varname": "fHslider0",
+					"shortname": "Head_angle",
+					"address": "/Ambisonics_decoder/Head_angle",
+					"index": 24,
+					"meta": [
+						{ "0": "" },
+						{ "unit": "deg" }
+					],
+					"init": 0,
+					"min": -180,
+					"max": 180,
+					"step": 0.1
+				},
+				{
+					"type": "checkbox",
+					"label": "7.1",
+					"varname": "fCheckbox1",
+					"shortname": "7_1",
+					"address": "/Ambisonics_decoder/7.1",
+					"index": 16,
+					"meta": [
+						{ "1": "" }
+					]
+				}
+			]
+		}
+	]
+}
