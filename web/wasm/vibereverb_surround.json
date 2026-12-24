@@ -1,0 +1,5249 @@
+{
+	"name": "Faust VibeReverb surround",
+	"filename": "vibereverb_surround.dsp",
+	"version": "0.10.0",
+	"compile_options": "-lang wasm -double",
+	"library_list": ["dsp/vibereverb.dsp","/usr/local/share/faust/basics.lib","/usr/local/share/faust/signals.lib","/usr/local/share/faust/maths.lib","/usr/local/share/faust/platform.lib","dsp/roomreverb.lib","/usr/local/share/faust/routes.lib","/usr/local/share/faust/aanl.lib","/usr/local/share/faust/interpolators.lib","/usr/local/share/faust/delays.lib","/usr/local/share/faust/maxmsp.lib","dsp/roomtables.lib","/usr/local/share/faust/filters.lib","/usr/local/share/faust/oscillators.lib"],
+	"include_pathnames": ["dsp","/usr/local/share/faust","/usr/share/faust"],
+	"size": 44532720,
+	"inputs": 2,
+	"outputs": 8,
+	"sr_index": 0,
+	"meta": [ 
+		{ "aanl.lib/clip:deprecated": "internal helper, renamed _clip" },
+		{ "aanl.lib/name": "Faust Antialiased Nonlinearities" },
+		{ "aanl.lib/version": "1.6.2" },
+		{ "author": "Grame, after VibeReverb by Pemace Electro" },
+		{ "basics.lib/name": "Faust Basic Element Library" },
+		{ "basics.lib/parallelMax:author": "Bart Brouns" },
+		{ "basics.lib/parallelMax:copyright": "Copyright (c) 2020 Bart Brouns <bart@magnetophon.nl>" },
+		{ "basics.lib/parallelMax:licence": "GPL-3.0-only" },
+		{ "basics.lib/parallelMin:author": "Bart Brouns" },
+		{ "basics.lib/parallelMin:copyright": "Copyright (c) 2020 Bart Brouns <bart@magnetophon.nl>" },
+		{ "basics.lib/parallelMin:licence": "GPL-3.0-only" },
+		{ "basics.lib/parallelOp:author": "Bart Brouns" },
+		{ "basics.lib/parallelOp:copyright": "Copyright (c) 2020 Bart Brouns <bart@magnetophon.nl>" },
+		{ "basics.lib/parallelOp:licence": "GPL-3.0-only" },
+		{ "basics.lib/selectbus:author": "David Braun" },
+		{ "basics.lib/selectbus:license": "MIT" },
+		{ "basics.lib/version": "1.23.10" },
+		{ "compile_options": "-lang wasm -double" },
+		{ "copyright": "Copyright (C) 2026 Pemace Electro (VibeReverb), Grame (Faust port)" },
+		{ "delays.lib/fdelayltv:author": "Julius O. Smith III" },
+		{ "delays.lib/name": "Faust Delay Library" },
+		{ "delays.lib/version": "1.3.4" },
+		{ "filename": "vibereverb_surround.dsp" },
+		{ "filters.lib/allpass_comb:author": "Julius O. Smith III" },
+		{ "filters.lib/allpass_comb:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>" },
+		{ "filters.lib/allpass_comb:license": "LicenseRef-STK-4.3" },
+		{ "filters.lib/lowpassLR4:author": "Dario Sanfilippo" },
+		{ "filters.lib/lowpassLR4:copyright": "Copyright (C) 2022 Dario Sanfilippo <sanfilippo.dario@gmail.com>" },
+		{ "filters.lib/lowpassLR4:license": "LicenseRef-STK-4.3" },
+		{ "filters.lib/name": "Faust Filters Library" },
+		{ "filters.lib/nlf2:author": "Julius O. Smith III" },
+		{ "filters.lib/nlf2:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>" },
+		{ "filters.lib/nlf2:license": "LicenseRef-STK-4.3" },
+		{ "filters.lib/svf:author": "Oleg Nesterov" },
+		{ "filters.lib/svf:copyright": "Copyright (C) 2020 Oleg Nesterov <oleg@redhat.com>" },
+		{ "filters.lib/svf:license": "LicenseRef-STK-4.3" },
+		{ "filters.lib/tf21:author": "Julius O. Smith III" },
+		{ "filters.lib/tf21:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>" },
+		{ "filters.lib/tf21:license": "LicenseRef-STK-4.3" },
+		{ "filters.lib/version": "1.13.7" },
+		{ "interpolators.lib/lagrangeCoeffs:author": "Dario Sanfilippo" },
+		{ "interpolators.lib/lagrangeCoeffs:copyright": "Copyright (C) 2021 Dario Sanfilippo     <sanfilippo.dario@gmail.com>" },
+		{ "interpolators.lib/lagrangeCoeffs:license": "MIT" },
+		{ "interpolators.lib/name": "Faust Interpolator Library" },
+		{ "interpolators.lib/version": "1.7.0" },
+		{ "license": "GPL-3.0-only" },
+		{ "maths.lib/author": "GRAME" },
+		{ "maths.lib/copyright": "GRAME" },
+		{ "maths.lib/license": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception" },
+		{ "maths.lib/name": "Faust Math Library" },
+		{ "maths.lib/version": "2.9.6" },
+		{ "maxmsp.lib/author": "GRAME" },
+		{ "maxmsp.lib/copyright": "GRAME" },
+		{ "maxmsp.lib/license": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception" },
+		{ "maxmsp.lib/name": "MaxMSP compatibility Library" },
+		{ "maxmsp.lib/version": "1.1.5" },
+		{ "name": "Faust VibeReverb surround" },
+		{ "oscillators.lib/name": "Faust Oscillator Library" },
+		{ "oscillators.lib/version": "1.9.6" },
+		{ "platform.lib/name": "Generic Platform Library" },
+		{ "platform.lib/version": "1.3.2" },
+		{ "roomreverb.lib/airAbsorption:author": "Grame, after VibeReverb by Pemace Electro" },
+		{ "roomreverb.lib/airAbsorption:license": "GPL-3.0-only" },
+		{ "roomreverb.lib/author": "Grame, after VibeReverb by Pemace Electro" },
+		{ "roomreverb.lib/copyright": "Copyright (C) 2026 Pemace Electro (VibeReverb), Grame (Faust port)" },
+		{ "roomreverb.lib/decayTime:author": "Grame, after VibeReverb by Pemace Electro" },
+		{ "roomreverb.lib/decayTime:license": "GPL-3.0-only" },
+		{ "roomreverb.lib/equalizer:author": "Grame, after VibeReverb by Pemace Electro" },
+		{ "roomreverb.lib/equalizer:license": "GPL-3.0-only" },
+		{ "roomreverb.lib/equalizerBand:author": "Grame, after VibeReverb by Pemace Electro" },
+		{ "roomreverb.lib/equalizerBand:license": "GPL-3.0-only" },
+		{ "roomreverb.lib/foldDown:author": "Grame, after VibeReverb by Pemace Electro" },
+		{ "roomreverb.lib/foldDown:license": "GPL-3.0-only" },
+		{ "roomreverb.lib/hadamardMatrix:author": "Grame, after VibeReverb by Pemace Electro" },
+		{ "roomreverb.lib/hadamardMatrix:license": "GPL-3.0-only" },
+		{ "roomreverb.lib/householder:author": "Grame, after VibeReverb by Pemace Electro" },
+		{ "roomreverb.lib/householder:license": "GPL-3.0-only" },
+		{ "roomreverb.lib/license": "GPL-3.0-only" },
+		{ "roomreverb.lib/linearSystem:author": "Grame, after VibeReverb by Pemace Electro" },
+		{ "roomreverb.lib/linearSystem:license": "GPL-3.0-only" },
+		{ "roomreverb.lib/lowChannel:author": "Grame, after VibeReverb by Pemace Electro" },
+		{ "roomreverb.lib/lowChannel:license": "GPL-3.0-only" },
+		{ "roomreverb.lib/materialAbsorption:author": "Grame, after VibeReverb by Pemace Electro" },
+		{ "roomreverb.lib/materialAbsorption:license": "GPL-3.0-only" },
+		{ "roomreverb.lib/name": "Room reverb library" },
+		{ "roomreverb.lib/nestedHouseholder:author": "Grame, after VibeReverb by Pemace Electro" },
+		{ "roomreverb.lib/nestedHouseholder:license": "GPL-3.0-only" },
+		{ "roomreverb.lib/reverb:author": "Grame, after VibeReverb by Pemace Electro" },
+		{ "roomreverb.lib/reverb:license": "GPL-3.0-only" },
+		{ "roomreverb.lib/soundSpeed:author": "Grame, after VibeReverb by Pemace Electro" },
+		{ "roomreverb.lib/soundSpeed:license": "GPL-3.0-only" },
+		{ "roomreverb.lib/version": "0.5.0" },
+		{ "routes.lib/bubbleSort:author": "Dario Sanfilippo" },
+		{ "routes.lib/bubbleSort:copyright": "Copyright (C) 2021 Dario Sanfilippo     <sanfilippo.dario@gmail.com>" },
+		{ "routes.lib/bubbleSort:license": "MIT" },
+		{ "routes.lib/hadamard:author": "Remy Muller, revised by Romain Michon" },
+		{ "routes.lib/name": "Faust Signal Routing Library" },
+		{ "routes.lib/version": "1.4.1" },
+		{ "signals.lib/name": "Faust Routing Library" },
+		{ "signals.lib/version": "1.8.3" },
+		{ "version": "0.5.0" },
+		{ "vibereverb.dsp/author": "Grame, after VibeReverb by Pemace Electro" },
+		{ "vibereverb.dsp/copyright": "Copyright (C) 2026 Pemace Electro (VibeReverb), Grame (Faust port)" },
+		{ "vibereverb.dsp/license": "GPL-3.0-only" },
+		{ "vibereverb.dsp/name": "Faust VibeReverb" },
+		{ "vibereverb.dsp/version": "0.5.0" }
+	],
+	"ui": [ 
+		{
+			"type": "hgroup",
+			"label": "VibeReverb",
+			"items": [ 
+				{
+					"type": "vgroup",
+					"label": "Mix",
+					"meta": [
+						{ "0": "" }
+					],
+					"items": [ 
+						{
+							"type": "hslider",
+							"label": "Input",
+							"varname": "fHslider0",
+							"shortname": "Input",
+							"address": "/VibeReverb/Mix/Input",
+							"index": 2208,
+							"meta": [
+								{ "0": "" },
+								{ "unit": "dB" }
+							],
+							"init": 0,
+							"min": -24,
+							"max": 24,
+							"step": 0.1
+						},
+						{
+							"type": "hslider",
+							"label": "Dry",
+							"varname": "fHslider301",
+							"shortname": "Dry",
+							"address": "/VibeReverb/Mix/Dry",
+							"index": 2328,
+							"meta": [
+								{ "1": "" },
+								{ "unit": "dB" }
+							],
+							"init": 0,
+							"min": -70,
+							"max": 6,
+							"step": 0.1
+						},
+						{
+							"type": "hslider",
+							"label": "Wet",
+							"varname": "fHslider302",
+							"shortname": "Wet",
+							"address": "/VibeReverb/Mix/Wet",
+							"index": 2496,
+							"meta": [
+								{ "1": "" },
+								{ "unit": "dB" }
+							],
+							"init": -8,
+							"min": -70,
+							"max": 6,
+							"step": 0.1
+						},
+						{
+							"type": "hslider",
+							"label": "Pre-delay",
+							"varname": "fHslider146",
+							"shortname": "Pre_delay",
+							"address": "/VibeReverb/Mix/Pre-delay",
+							"index": 2344,
+							"meta": [
+								{ "2": "" },
+								{ "unit": "ms" }
+							],
+							"init": 0,
+							"min": 0,
+							"max": 500,
+							"step": 0.1
+						},
+						{
+							"type": "hslider",
+							"label": "Early",
+							"varname": "fHslider147",
+							"shortname": "Early",
+							"address": "/VibeReverb/Mix/Early",
+							"index": 2352,
+							"meta": [
+								{ "3": "" },
+								{ "unit": "dB" }
+							],
+							"init": 0,
+							"min": -70,
+							"max": 6,
+							"step": 0.1
+						},
+						{
+							"type": "hslider",
+							"label": "Late",
+							"varname": "fHslider139",
+							"shortname": "Late",
+							"address": "/VibeReverb/Mix/Late",
+							"index": 1624,
+							"meta": [
+								{ "4": "" },
+								{ "unit": "dB" }
+							],
+							"init": 0,
+							"min": -70,
+							"max": 6,
+							"step": 0.1
+						},
+						{
+							"type": "hslider",
+							"label": "Diffuse",
+							"varname": "fHslider140",
+							"shortname": "Diffuse",
+							"address": "/VibeReverb/Mix/Diffuse",
+							"index": 1632,
+							"meta": [
+								{ "5": "" },
+								{ "unit": "dB" }
+							],
+							"init": 0,
+							"min": -70,
+							"max": 6,
+							"step": 0.1
+						},
+						{
+							"type": "hslider",
+							"label": "Scattering",
+							"varname": "fHslider141",
+							"shortname": "Scattering",
+							"address": "/VibeReverb/Mix/Scattering",
+							"index": 1640,
+							"meta": [
+								{ "6": "" },
+								{ "unit": "%" }
+							],
+							"init": 20,
+							"min": 0,
+							"max": 100,
+							"step": 1
+						},
+						{
+							"type": "hslider",
+							"label": "Width",
+							"varname": "fHslider148",
+							"shortname": "Width",
+							"address": "/VibeReverb/Mix/Width",
+							"index": 2360,
+							"meta": [
+								{ "7": "" },
+								{ "unit": "%" }
+							],
+							"init": 100,
+							"min": 0,
+							"max": 200,
+							"step": 0.1
+						},
+						{
+							"type": "hslider",
+							"label": "Spatialization",
+							"varname": "fHslider142",
+							"shortname": "Spatialization",
+							"address": "/VibeReverb/Mix/Spatialization",
+							"index": 2192,
+							"meta": [
+								{ "8": "" },
+								{ "unit": "%" }
+							],
+							"init": 0,
+							"min": 0,
+							"max": 100,
+							"step": 0.1
+						},
+						{
+							"type": "nentry",
+							"label": "Dry signal",
+							"varname": "fEntry155",
+							"shortname": "Dry_signal",
+							"address": "/VibeReverb/Mix/Dry_signal",
+							"index": 7008,
+							"meta": [
+								{ "9": "" },
+								{ "style": "menu{'Spatialized':0;'Raw input':1}" }
+							],
+							"init": 0,
+							"min": 0,
+							"max": 1,
+							"step": 1
+						},
+						{
+							"type": "checkbox",
+							"label": "Direct in wet",
+							"varname": "fCheckbox156",
+							"shortname": "Direct_in_wet",
+							"address": "/VibeReverb/Mix/Direct_in_wet",
+							"index": 368,
+							"meta": [
+								{ "A": "" }
+							]
+						},
+						{
+							"type": "hslider",
+							"label": "Output",
+							"varname": "fHslider303",
+							"shortname": "Output",
+							"address": "/VibeReverb/Mix/Output",
+							"index": 2504,
+							"meta": [
+								{ "D": "" },
+								{ "unit": "dB" }
+							],
+							"init": 0,
+							"min": -24,
+							"max": 24,
+							"step": 0.1
+						},
+						{
+							"type": "checkbox",
+							"label": "Bypass",
+							"varname": "fCheckbox308",
+							"shortname": "Bypass",
+							"address": "/VibeReverb/Mix/Bypass",
+							"index": 7024,
+							"meta": [
+								{ "E": "" }
+							]
+						}
+					]
+				},
+				{
+					"type": "vgroup",
+					"label": "Room",
+					"meta": [
+						{ "1": "" }
+					],
+					"items": [ 
+						{
+							"type": "hslider",
+							"label": "Decay",
+							"varname": "fHslider100",
+							"shortname": "Decay",
+							"address": "/VibeReverb/Room/Decay",
+							"index": 2032,
+							"meta": [
+								{ "0": "" },
+								{ "scale": "log" },
+								{ "unit": "x" }
+							],
+							"init": 1,
+							"min": 0.25,
+							"max": 4,
+							"step": 0.01
+						},
+						{
+							"type": "hslider",
+							"label": "Size",
+							"varname": "fHslider76",
+							"shortname": "Size",
+							"address": "/VibeReverb/Room/Size",
+							"index": 1376,
+							"meta": [
+								{ "1": "" },
+								{ "scale": "log" },
+								{ "unit": "x" }
+							],
+							"init": 1,
+							"min": 0.25,
+							"max": 4,
+							"step": 0.01
+						},
+						{
+							"type": "hslider",
+							"label": "Room width",
+							"varname": "fHslider73",
+							"shortname": "Room_width",
+							"address": "/VibeReverb/Room/Room_width",
+							"index": 1928,
+							"meta": [
+								{ "2": "" },
+								{ "scale": "log" },
+								{ "unit": "m" }
+							],
+							"init": 20,
+							"min": 1,
+							"max": 60,
+							"step": 0.01
+						},
+						{
+							"type": "hslider",
+							"label": "Room length",
+							"varname": "fHslider74",
+							"shortname": "Room_length",
+							"address": "/VibeReverb/Room/Room_length",
+							"index": 1936,
+							"meta": [
+								{ "3": "" },
+								{ "scale": "log" },
+								{ "unit": "m" }
+							],
+							"init": 30,
+							"min": 1,
+							"max": 150,
+							"step": 0.01
+						},
+						{
+							"type": "hslider",
+							"label": "Room height",
+							"varname": "fHslider75",
+							"shortname": "Room_height",
+							"address": "/VibeReverb/Room/Room_height",
+							"index": 1944,
+							"meta": [
+								{ "4": "" },
+								{ "scale": "log" },
+								{ "unit": "m" }
+							],
+							"init": 12,
+							"min": 2,
+							"max": 50,
+							"step": 0.01
+						},
+						{
+							"type": "hslider",
+							"label": "Temperature",
+							"varname": "fHslider77",
+							"shortname": "Temperature",
+							"address": "/VibeReverb/Room/Temperature",
+							"index": 1384,
+							"meta": [
+								{ "5": "" },
+								{ "unit": "C" }
+							],
+							"init": 20,
+							"min": -10,
+							"max": 40,
+							"step": 0.1
+						},
+						{
+							"type": "hslider",
+							"label": "Humidity",
+							"varname": "fHslider78",
+							"shortname": "Humidity",
+							"address": "/VibeReverb/Room/Humidity",
+							"index": 1392,
+							"meta": [
+								{ "6": "" },
+								{ "unit": "%" }
+							],
+							"init": 50,
+							"min": 10,
+							"max": 100,
+							"step": 1
+						},
+						{
+							"type": "nentry",
+							"label": "Decay mode",
+							"varname": "fEntry98",
+							"shortname": "Decay_mode",
+							"address": "/VibeReverb/Room/Decay_mode",
+							"index": 2016,
+							"meta": [
+								{ "7": "" },
+								{ "style": "menu{'Physical':0;'Manual':1;'Hybrid':2}" }
+							],
+							"init": 0,
+							"min": 0,
+							"max": 2,
+							"step": 1
+						},
+						{
+							"type": "nentry",
+							"label": "RT60 formula",
+							"varname": "fEntry99",
+							"shortname": "RT60_formula",
+							"address": "/VibeReverb/Room/RT60_formula",
+							"index": 2024,
+							"meta": [
+								{ "8": "" },
+								{ "style": "menu{'Eyring':0;'Sabine':1}" }
+							],
+							"init": 0,
+							"min": 0,
+							"max": 1,
+							"step": 1
+						}
+					]
+				},
+				{
+					"type": "vgroup",
+					"label": "Positions",
+					"meta": [
+						{ "2": "" }
+					],
+					"items": [ 
+						{
+							"type": "hslider",
+							"label": "Source X",
+							"varname": "fHslider79",
+							"shortname": "Source_X",
+							"address": "/VibeReverb/Positions/Source_X",
+							"index": 1952,
+							"meta": [
+								{ "0": "" },
+								{ "unit": "m" }
+							],
+							"init": 10,
+							"min": 0,
+							"max": 60,
+							"step": 0.01
+						},
+						{
+							"type": "hslider",
+							"label": "Source Y",
+							"varname": "fHslider80",
+							"shortname": "Source_Y",
+							"address": "/VibeReverb/Positions/Source_Y",
+							"index": 1960,
+							"meta": [
+								{ "1": "" },
+								{ "unit": "m" }
+							],
+							"init": 6,
+							"min": 0,
+							"max": 150,
+							"step": 0.01
+						},
+						{
+							"type": "hslider",
+							"label": "Source height",
+							"varname": "fHslider81",
+							"shortname": "Source_height",
+							"address": "/VibeReverb/Positions/Source_height",
+							"index": 1968,
+							"meta": [
+								{ "2": "" },
+								{ "unit": "m" }
+							],
+							"init": 1.6,
+							"min": 0,
+							"max": 50,
+							"step": 0.01
+						},
+						{
+							"type": "hslider",
+							"label": "Source width",
+							"varname": "fHslider82",
+							"shortname": "Source_width",
+							"address": "/VibeReverb/Positions/Source_width",
+							"index": 1400,
+							"meta": [
+								{ "3": "" },
+								{ "unit": "m" }
+							],
+							"init": 2,
+							"min": 0,
+							"max": 20,
+							"step": 0.01
+						},
+						{
+							"type": "hslider",
+							"label": "Source angle",
+							"varname": "fHslider83",
+							"shortname": "Source_angle",
+							"address": "/VibeReverb/Positions/Source_angle",
+							"index": 1408,
+							"meta": [
+								{ "4": "" },
+								{ "unit": "deg" }
+							],
+							"init": 0,
+							"min": -180,
+							"max": 180,
+							"step": 1
+						},
+						{
+							"type": "hslider",
+							"label": "Source directivity",
+							"varname": "fHslider84",
+							"shortname": "Source_directivity",
+							"address": "/VibeReverb/Positions/Source_directivity",
+							"index": 1416,
+							"meta": [
+								{ "5": "" },
+								{ "unit": "%" }
+							],
+							"init": 0,
+							"min": 0,
+							"max": 100,
+							"step": 1
+						},
+						{
+							"type": "checkbox",
+							"label": "Mono source",
+							"varname": "fCheckbox85",
+							"shortname": "Mono_source",
+							"address": "/VibeReverb/Positions/Mono_source",
+							"index": 672,
+							"meta": [
+								{ "6": "" }
+							]
+						},
+						{
+							"type": "hslider",
+							"label": "Listener X",
+							"varname": "fHslider86",
+							"shortname": "Listener_X",
+							"address": "/VibeReverb/Positions/Listener_X",
+							"index": 1976,
+							"meta": [
+								{ "7": "" },
+								{ "unit": "m" }
+							],
+							"init": 10,
+							"min": 0,
+							"max": 60,
+							"step": 0.01
+						},
+						{
+							"type": "hslider",
+							"label": "Listener Y",
+							"varname": "fHslider87",
+							"shortname": "Listener_Y",
+							"address": "/VibeReverb/Positions/Listener_Y",
+							"index": 1984,
+							"meta": [
+								{ "8": "" },
+								{ "unit": "m" }
+							],
+							"init": 18,
+							"min": 0,
+							"max": 150,
+							"step": 0.01
+						},
+						{
+							"type": "hslider",
+							"label": "Listener height",
+							"varname": "fHslider88",
+							"shortname": "Listener_height",
+							"address": "/VibeReverb/Positions/Listener_height",
+							"index": 1424,
+							"meta": [
+								{ "9": "" },
+								{ "unit": "m" }
+							],
+							"init": 1.2,
+							"min": 0,
+							"max": 50,
+							"step": 0.01
+						},
+						{
+							"type": "hslider",
+							"label": "Listener angle",
+							"varname": "fHslider89",
+							"shortname": "Listener_angle",
+							"address": "/VibeReverb/Positions/Listener_angle",
+							"index": 1432,
+							"meta": [
+								{ "A": "" },
+								{ "unit": "deg" }
+							],
+							"init": 0,
+							"min": -180,
+							"max": 180,
+							"step": 1
+						}
+					]
+				},
+				{
+					"type": "vgroup",
+					"label": "Microphones",
+					"meta": [
+						{ "3": "" }
+					],
+					"items": [ 
+						{
+							"type": "checkbox",
+							"label": "7.1",
+							"varname": "fCheckbox90",
+							"shortname": "7_1",
+							"address": "/VibeReverb/Microphones/7.1",
+							"index": 1072,
+							"meta": [
+								{ "0": "" }
+							]
+						},
+						{
+							"type": "hslider",
+							"label": "Head radius",
+							"varname": "fHslider145",
+							"shortname": "Head_radius",
+							"address": "/VibeReverb/Microphones/Head_radius",
+							"index": 9040,
+							"meta": [
+								{ "0": "" },
+								{ "unit": "cm" }
+							],
+							"init": 8.75,
+							"min": 6,
+							"max": 12,
+							"step": 0.01
+						},
+						{
+							"type": "hslider",
+							"label": "Front spacing",
+							"varname": "fHslider91",
+							"shortname": "Front_spacing",
+							"address": "/VibeReverb/Microphones/Front_spacing",
+							"index": 1440,
+							"meta": [
+								{ "1": "" },
+								{ "unit": "cm" }
+							],
+							"init": 200,
+							"min": 0,
+							"max": 400,
+							"step": 1
+						},
+						{
+							"type": "hslider",
+							"label": "Front centre forward",
+							"varname": "fHslider92",
+							"shortname": "Front_centre_forward",
+							"address": "/VibeReverb/Microphones/Front_centre_forward",
+							"index": 1992,
+							"meta": [
+								{ "2": "" },
+								{ "unit": "cm" }
+							],
+							"init": 150,
+							"min": 0,
+							"max": 300,
+							"step": 1
+						},
+						{
+							"type": "hslider",
+							"label": "Side spacing",
+							"varname": "fHslider93",
+							"shortname": "Side_spacing",
+							"address": "/VibeReverb/Microphones/Side_spacing",
+							"index": 2000,
+							"meta": [
+								{ "3": "" },
+								{ "unit": "cm" }
+							],
+							"init": 320,
+							"min": 0,
+							"max": 800,
+							"step": 1
+						},
+						{
+							"type": "hslider",
+							"label": "Rear spacing",
+							"varname": "fHslider94",
+							"shortname": "Rear_spacing",
+							"address": "/VibeReverb/Microphones/Rear_spacing",
+							"index": 2008,
+							"meta": [
+								{ "4": "" },
+								{ "unit": "cm" }
+							],
+							"init": 240,
+							"min": 0,
+							"max": 800,
+							"step": 1
+						},
+						{
+							"type": "hslider",
+							"label": "Rear distance",
+							"varname": "fHslider95",
+							"shortname": "Rear_distance",
+							"address": "/VibeReverb/Microphones/Rear_distance",
+							"index": 1448,
+							"meta": [
+								{ "5": "" },
+								{ "unit": "cm" }
+							],
+							"init": 300,
+							"min": 0,
+							"max": 1500,
+							"step": 1
+						},
+						{
+							"type": "hslider",
+							"label": "Rear pattern",
+							"varname": "fHslider96",
+							"shortname": "Rear_pattern",
+							"address": "/VibeReverb/Microphones/Rear_pattern",
+							"index": 1456,
+							"meta": [
+								{ "6": "" }
+							],
+							"init": 0.5,
+							"min": 0,
+							"max": 1,
+							"step": 0.01
+						},
+						{
+							"type": "hslider",
+							"label": "Rear angle",
+							"varname": "fHslider97",
+							"shortname": "Rear_angle",
+							"address": "/VibeReverb/Microphones/Rear_angle",
+							"index": 1464,
+							"meta": [
+								{ "7": "" },
+								{ "unit": "deg" }
+							],
+							"init": 150,
+							"min": 90,
+							"max": 180,
+							"step": 1
+						},
+						{
+							"type": "checkbox",
+							"label": "LFE",
+							"varname": "fCheckbox305",
+							"shortname": "LFE",
+							"address": "/VibeReverb/Microphones/LFE",
+							"index": 2512,
+							"meta": [
+								{ "8": "" }
+							]
+						},
+						{
+							"type": "hslider",
+							"label": "LFE low-pass",
+							"varname": "fHslider304",
+							"shortname": "LFE_low_pass",
+							"address": "/VibeReverb/Microphones/LFE_low-pass",
+							"index": 7032,
+							"meta": [
+								{ "9": "" },
+								{ "unit": "Hz" }
+							],
+							"init": 120,
+							"min": 40,
+							"max": 250,
+							"step": 1
+						},
+						{
+							"type": "hslider",
+							"label": "LFE level",
+							"varname": "fHslider306",
+							"shortname": "LFE_level",
+							"address": "/VibeReverb/Microphones/LFE_level",
+							"index": 2520,
+							"meta": [
+								{ "A": "" },
+								{ "unit": "dB" }
+							],
+							"init": 0,
+							"min": -24,
+							"max": 12,
+							"step": 0.1
+						},
+						{
+							"type": "nentry",
+							"label": "Output channels",
+							"varname": "fEntry307",
+							"shortname": "Output_channels",
+							"address": "/VibeReverb/Microphones/Output_channels",
+							"index": 664,
+							"meta": [
+								{ "B": "" }
+							],
+							"init": 8,
+							"min": 1,
+							"max": 8,
+							"step": 1
+						}
+					]
+				},
+				{
+					"type": "vgroup",
+					"label": "Decay bands",
+					"meta": [
+						{ "4": "" }
+					],
+					"items": [ 
+						{
+							"type": "vgroup",
+							"label": "Frequency",
+							"meta": [
+								{ "0": "" }
+							],
+							"items": [ 
+								{
+									"type": "hslider",
+									"label": "Band  1 freq",
+									"varname": "fHslider4",
+									"shortname": "Band_1_freq",
+									"address": "/VibeReverb/Decay_bands/Frequency/Band__1_freq",
+									"index": 1648,
+									"meta": [
+										{ "scale": "log" },
+										{ "unit": "Hz" }
+									],
+									"init": 63,
+									"min": 20,
+									"max": 20000,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Band  2 freq",
+									"varname": "fHslider10",
+									"shortname": "Band_2_freq",
+									"address": "/VibeReverb/Decay_bands/Frequency/Band__2_freq",
+									"index": 1672,
+									"meta": [
+										{ "scale": "log" },
+										{ "unit": "Hz" }
+									],
+									"init": 100,
+									"min": 20,
+									"max": 20000,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Band  3 freq",
+									"varname": "fHslider16",
+									"shortname": "Band_3_freq",
+									"address": "/VibeReverb/Decay_bands/Frequency/Band__3_freq",
+									"index": 1696,
+									"meta": [
+										{ "scale": "log" },
+										{ "unit": "Hz" }
+									],
+									"init": 160,
+									"min": 20,
+									"max": 20000,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Band  4 freq",
+									"varname": "fHslider22",
+									"shortname": "Band_4_freq",
+									"address": "/VibeReverb/Decay_bands/Frequency/Band__4_freq",
+									"index": 1720,
+									"meta": [
+										{ "scale": "log" },
+										{ "unit": "Hz" }
+									],
+									"init": 250,
+									"min": 20,
+									"max": 20000,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Band  5 freq",
+									"varname": "fHslider28",
+									"shortname": "Band_5_freq",
+									"address": "/VibeReverb/Decay_bands/Frequency/Band__5_freq",
+									"index": 1192,
+									"meta": [
+										{ "scale": "log" },
+										{ "unit": "Hz" }
+									],
+									"init": 400,
+									"min": 20,
+									"max": 20000,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Band  6 freq",
+									"varname": "fHslider34",
+									"shortname": "Band_6_freq",
+									"address": "/VibeReverb/Decay_bands/Frequency/Band__6_freq",
+									"index": 1216,
+									"meta": [
+										{ "scale": "log" },
+										{ "unit": "Hz" }
+									],
+									"init": 630,
+									"min": 20,
+									"max": 20000,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Band  7 freq",
+									"varname": "fHslider40",
+									"shortname": "Band_7_freq",
+									"address": "/VibeReverb/Decay_bands/Frequency/Band__7_freq",
+									"index": 1240,
+									"meta": [
+										{ "scale": "log" },
+										{ "unit": "Hz" }
+									],
+									"init": 1000,
+									"min": 20,
+									"max": 20000,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Band  8 freq",
+									"varname": "fHslider46",
+									"shortname": "Band_8_freq",
+									"address": "/VibeReverb/Decay_bands/Frequency/Band__8_freq",
+									"index": 1264,
+									"meta": [
+										{ "scale": "log" },
+										{ "unit": "Hz" }
+									],
+									"init": 1600,
+									"min": 20,
+									"max": 20000,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Band  9 freq",
+									"varname": "fHslider52",
+									"shortname": "Band_9_freq",
+									"address": "/VibeReverb/Decay_bands/Frequency/Band__9_freq",
+									"index": 1288,
+									"meta": [
+										{ "scale": "log" },
+										{ "unit": "Hz" }
+									],
+									"init": 2500,
+									"min": 20,
+									"max": 20000,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Band 10 freq",
+									"varname": "fHslider58",
+									"shortname": "Band_10_freq",
+									"address": "/VibeReverb/Decay_bands/Frequency/Band_10_freq",
+									"index": 1312,
+									"meta": [
+										{ "scale": "log" },
+										{ "unit": "Hz" }
+									],
+									"init": 4000,
+									"min": 20,
+									"max": 20000,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Band 11 freq",
+									"varname": "fHslider64",
+									"shortname": "Band_11_freq",
+									"address": "/VibeReverb/Decay_bands/Frequency/Band_11_freq",
+									"index": 1336,
+									"meta": [
+										{ "scale": "log" },
+										{ "unit": "Hz" }
+									],
+									"init": 6300,
+									"min": 20,
+									"max": 20000,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Band 12 freq",
+									"varname": "fHslider70",
+									"shortname": "Band_12_freq",
+									"address": "/VibeReverb/Decay_bands/Frequency/Band_12_freq",
+									"index": 1352,
+									"meta": [
+										{ "scale": "log" },
+										{ "unit": "Hz" }
+									],
+									"init": 10000,
+									"min": 20,
+									"max": 20000,
+									"step": 1
+								}
+							]
+						},
+						{
+							"type": "vgroup",
+							"label": "RT60",
+							"meta": [
+								{ "1": "" }
+							],
+							"items": [ 
+								{
+									"type": "hslider",
+									"label": "Band  1 RT60",
+									"varname": "fHslider5",
+									"shortname": "Band_1_RT60",
+									"address": "/VibeReverb/Decay_bands/RT60/Band__1_RT60",
+									"index": 1656,
+									"meta": [
+										{ "scale": "log" },
+										{ "unit": "s" }
+									],
+									"init": 3.4,
+									"min": 0.1,
+									"max": 30,
+									"step": 0.01
+								},
+								{
+									"type": "hslider",
+									"label": "Band  2 RT60",
+									"varname": "fHslider11",
+									"shortname": "Band_2_RT60",
+									"address": "/VibeReverb/Decay_bands/RT60/Band__2_RT60",
+									"index": 1680,
+									"meta": [
+										{ "scale": "log" },
+										{ "unit": "s" }
+									],
+									"init": 3.2,
+									"min": 0.1,
+									"max": 30,
+									"step": 0.01
+								},
+								{
+									"type": "hslider",
+									"label": "Band  3 RT60",
+									"varname": "fHslider17",
+									"shortname": "Band_3_RT60",
+									"address": "/VibeReverb/Decay_bands/RT60/Band__3_RT60",
+									"index": 1704,
+									"meta": [
+										{ "scale": "log" },
+										{ "unit": "s" }
+									],
+									"init": 3,
+									"min": 0.1,
+									"max": 30,
+									"step": 0.01
+								},
+								{
+									"type": "hslider",
+									"label": "Band  4 RT60",
+									"varname": "fHslider23",
+									"shortname": "Band_4_RT60",
+									"address": "/VibeReverb/Decay_bands/RT60/Band__4_RT60",
+									"index": 1728,
+									"meta": [
+										{ "scale": "log" },
+										{ "unit": "s" }
+									],
+									"init": 2.7,
+									"min": 0.1,
+									"max": 30,
+									"step": 0.01
+								},
+								{
+									"type": "hslider",
+									"label": "Band  5 RT60",
+									"varname": "fHslider29",
+									"shortname": "Band_5_RT60",
+									"address": "/VibeReverb/Decay_bands/RT60/Band__5_RT60",
+									"index": 1752,
+									"meta": [
+										{ "scale": "log" },
+										{ "unit": "s" }
+									],
+									"init": 2.4,
+									"min": 0.1,
+									"max": 30,
+									"step": 0.01
+								},
+								{
+									"type": "hslider",
+									"label": "Band  6 RT60",
+									"varname": "fHslider35",
+									"shortname": "Band_6_RT60",
+									"address": "/VibeReverb/Decay_bands/RT60/Band__6_RT60",
+									"index": 1776,
+									"meta": [
+										{ "scale": "log" },
+										{ "unit": "s" }
+									],
+									"init": 2.2,
+									"min": 0.1,
+									"max": 30,
+									"step": 0.01
+								},
+								{
+									"type": "hslider",
+									"label": "Band  7 RT60",
+									"varname": "fHslider41",
+									"shortname": "Band_7_RT60",
+									"address": "/VibeReverb/Decay_bands/RT60/Band__7_RT60",
+									"index": 1800,
+									"meta": [
+										{ "scale": "log" },
+										{ "unit": "s" }
+									],
+									"init": 2,
+									"min": 0.1,
+									"max": 30,
+									"step": 0.01
+								},
+								{
+									"type": "hslider",
+									"label": "Band  8 RT60",
+									"varname": "fHslider47",
+									"shortname": "Band_8_RT60",
+									"address": "/VibeReverb/Decay_bands/RT60/Band__8_RT60",
+									"index": 1272,
+									"meta": [
+										{ "scale": "log" },
+										{ "unit": "s" }
+									],
+									"init": 1.8,
+									"min": 0.1,
+									"max": 30,
+									"step": 0.01
+								},
+								{
+									"type": "hslider",
+									"label": "Band  9 RT60",
+									"varname": "fHslider53",
+									"shortname": "Band_9_RT60",
+									"address": "/VibeReverb/Decay_bands/RT60/Band__9_RT60",
+									"index": 1296,
+									"meta": [
+										{ "scale": "log" },
+										{ "unit": "s" }
+									],
+									"init": 1.6,
+									"min": 0.1,
+									"max": 30,
+									"step": 0.01
+								},
+								{
+									"type": "hslider",
+									"label": "Band 10 RT60",
+									"varname": "fHslider59",
+									"shortname": "Band_10_RT60",
+									"address": "/VibeReverb/Decay_bands/RT60/Band_10_RT60",
+									"index": 1320,
+									"meta": [
+										{ "scale": "log" },
+										{ "unit": "s" }
+									],
+									"init": 1.3,
+									"min": 0.1,
+									"max": 30,
+									"step": 0.01
+								},
+								{
+									"type": "hslider",
+									"label": "Band 11 RT60",
+									"varname": "fHslider65",
+									"shortname": "Band_11_RT60",
+									"address": "/VibeReverb/Decay_bands/RT60/Band_11_RT60",
+									"index": 1344,
+									"meta": [
+										{ "scale": "log" },
+										{ "unit": "s" }
+									],
+									"init": 1,
+									"min": 0.1,
+									"max": 30,
+									"step": 0.01
+								},
+								{
+									"type": "hslider",
+									"label": "Band 12 RT60",
+									"varname": "fHslider71",
+									"shortname": "Band_12_RT60",
+									"address": "/VibeReverb/Decay_bands/RT60/Band_12_RT60",
+									"index": 1360,
+									"meta": [
+										{ "scale": "log" },
+										{ "unit": "s" }
+									],
+									"init": 0.7,
+									"min": 0.1,
+									"max": 30,
+									"step": 0.01
+								}
+							]
+						},
+						{
+							"type": "vgroup",
+							"label": "Trim",
+							"meta": [
+								{ "2": "" }
+							],
+							"items": [ 
+								{
+									"type": "hslider",
+									"label": "Band  1 trim",
+									"varname": "fHslider6",
+									"shortname": "Band_1_trim",
+									"address": "/VibeReverb/Decay_bands/Trim/Band__1_trim",
+									"index": 1664,
+									"meta": [
+										{ "scale": "log" },
+										{ "unit": "x" }
+									],
+									"init": 1,
+									"min": 0.25,
+									"max": 4,
+									"step": 0.01
+								},
+								{
+									"type": "hslider",
+									"label": "Band  2 trim",
+									"varname": "fHslider12",
+									"shortname": "Band_2_trim",
+									"address": "/VibeReverb/Decay_bands/Trim/Band__2_trim",
+									"index": 1688,
+									"meta": [
+										{ "scale": "log" },
+										{ "unit": "x" }
+									],
+									"init": 1,
+									"min": 0.25,
+									"max": 4,
+									"step": 0.01
+								},
+								{
+									"type": "hslider",
+									"label": "Band  3 trim",
+									"varname": "fHslider18",
+									"shortname": "Band_3_trim",
+									"address": "/VibeReverb/Decay_bands/Trim/Band__3_trim",
+									"index": 1712,
+									"meta": [
+										{ "scale": "log" },
+										{ "unit": "x" }
+									],
+									"init": 1,
+									"min": 0.25,
+									"max": 4,
+									"step": 0.01
+								},
+								{
+									"type": "hslider",
+									"label": "Band  4 trim",
+									"varname": "fHslider24",
+									"shortname": "Band_4_trim",
+									"address": "/VibeReverb/Decay_bands/Trim/Band__4_trim",
+									"index": 1736,
+									"meta": [
+										{ "scale": "log" },
+										{ "unit": "x" }
+									],
+									"init": 1,
+									"min": 0.25,
+									"max": 4,
+									"step": 0.01
+								},
+								{
+									"type": "hslider",
+									"label": "Band  5 trim",
+									"varname": "fHslider30",
+									"shortname": "Band_5_trim",
+									"address": "/VibeReverb/Decay_bands/Trim/Band__5_trim",
+									"index": 1760,
+									"meta": [
+										{ "scale": "log" },
+										{ "unit": "x" }
+									],
+									"init": 1,
+									"min": 0.25,
+									"max": 4,
+									"step": 0.01
+								},
+								{
+									"type": "hslider",
+									"label": "Band  6 trim",
+									"varname": "fHslider36",
+									"shortname": "Band_6_trim",
+									"address": "/VibeReverb/Decay_bands/Trim/Band__6_trim",
+									"index": 1784,
+									"meta": [
+										{ "scale": "log" },
+										{ "unit": "x" }
+									],
+									"init": 1,
+									"min": 0.25,
+									"max": 4,
+									"step": 0.01
+								},
+								{
+									"type": "hslider",
+									"label": "Band  7 trim",
+									"varname": "fHslider42",
+									"shortname": "Band_7_trim",
+									"address": "/VibeReverb/Decay_bands/Trim/Band__7_trim",
+									"index": 1808,
+									"meta": [
+										{ "scale": "log" },
+										{ "unit": "x" }
+									],
+									"init": 1,
+									"min": 0.25,
+									"max": 4,
+									"step": 0.01
+								},
+								{
+									"type": "hslider",
+									"label": "Band  8 trim",
+									"varname": "fHslider48",
+									"shortname": "Band_8_trim",
+									"address": "/VibeReverb/Decay_bands/Trim/Band__8_trim",
+									"index": 1824,
+									"meta": [
+										{ "scale": "log" },
+										{ "unit": "x" }
+									],
+									"init": 1,
+									"min": 0.25,
+									"max": 4,
+									"step": 0.01
+								},
+								{
+									"type": "hslider",
+									"label": "Band  9 trim",
+									"varname": "fHslider54",
+									"shortname": "Band_9_trim",
+									"address": "/VibeReverb/Decay_bands/Trim/Band__9_trim",
+									"index": 1848,
+									"meta": [
+										{ "scale": "log" },
+										{ "unit": "x" }
+									],
+									"init": 1,
+									"min": 0.25,
+									"max": 4,
+									"step": 0.01
+								},
+								{
+									"type": "hslider",
+									"label": "Band 10 trim",
+									"varname": "fHslider60",
+									"shortname": "Band_10_trim",
+									"address": "/VibeReverb/Decay_bands/Trim/Band_10_trim",
+									"index": 1872,
+									"meta": [
+										{ "scale": "log" },
+										{ "unit": "x" }
+									],
+									"init": 1,
+									"min": 0.25,
+									"max": 4,
+									"step": 0.01
+								},
+								{
+									"type": "hslider",
+									"label": "Band 11 trim",
+									"varname": "fHslider66",
+									"shortname": "Band_11_trim",
+									"address": "/VibeReverb/Decay_bands/Trim/Band_11_trim",
+									"index": 1896,
+									"meta": [
+										{ "scale": "log" },
+										{ "unit": "x" }
+									],
+									"init": 1,
+									"min": 0.25,
+									"max": 4,
+									"step": 0.01
+								},
+								{
+									"type": "hslider",
+									"label": "Band 12 trim",
+									"varname": "fHslider72",
+									"shortname": "Band_12_trim",
+									"address": "/VibeReverb/Decay_bands/Trim/Band_12_trim",
+									"index": 1368,
+									"meta": [
+										{ "scale": "log" },
+										{ "unit": "x" }
+									],
+									"init": 1,
+									"min": 0.25,
+									"max": 4,
+									"step": 0.01
+								}
+							]
+						},
+						{
+							"type": "vgroup",
+							"label": "Decay time",
+							"meta": [
+								{ "3": "" }
+							],
+							"items": [ 
+								{
+									"type": "hbargraph",
+									"label": "Decay time  1",
+									"varname": "fHbargraph309",
+									"shortname": "Decay_time_1",
+									"address": "/VibeReverb/Decay_bands/Decay_time/Decay_time__1",
+									"index": 32080,
+									"meta": [
+										{ "unit": "s" }
+									],
+									"min": 0,
+									"max": 30
+								},
+								{
+									"type": "hbargraph",
+									"label": "Decay time  2",
+									"varname": "fHbargraph310",
+									"shortname": "Decay_time_2",
+									"address": "/VibeReverb/Decay_bands/Decay_time/Decay_time__2",
+									"index": 32088,
+									"meta": [
+										{ "unit": "s" }
+									],
+									"min": 0,
+									"max": 30
+								},
+								{
+									"type": "hbargraph",
+									"label": "Decay time  3",
+									"varname": "fHbargraph311",
+									"shortname": "Decay_time_3",
+									"address": "/VibeReverb/Decay_bands/Decay_time/Decay_time__3",
+									"index": 32096,
+									"meta": [
+										{ "unit": "s" }
+									],
+									"min": 0,
+									"max": 30
+								},
+								{
+									"type": "hbargraph",
+									"label": "Decay time  4",
+									"varname": "fHbargraph312",
+									"shortname": "Decay_time_4",
+									"address": "/VibeReverb/Decay_bands/Decay_time/Decay_time__4",
+									"index": 32104,
+									"meta": [
+										{ "unit": "s" }
+									],
+									"min": 0,
+									"max": 30
+								},
+								{
+									"type": "hbargraph",
+									"label": "Decay time  5",
+									"varname": "fHbargraph313",
+									"shortname": "Decay_time_5",
+									"address": "/VibeReverb/Decay_bands/Decay_time/Decay_time__5",
+									"index": 32112,
+									"meta": [
+										{ "unit": "s" }
+									],
+									"min": 0,
+									"max": 30
+								},
+								{
+									"type": "hbargraph",
+									"label": "Decay time  6",
+									"varname": "fHbargraph314",
+									"shortname": "Decay_time_6",
+									"address": "/VibeReverb/Decay_bands/Decay_time/Decay_time__6",
+									"index": 32120,
+									"meta": [
+										{ "unit": "s" }
+									],
+									"min": 0,
+									"max": 30
+								},
+								{
+									"type": "hbargraph",
+									"label": "Decay time  7",
+									"varname": "fHbargraph315",
+									"shortname": "Decay_time_7",
+									"address": "/VibeReverb/Decay_bands/Decay_time/Decay_time__7",
+									"index": 32128,
+									"meta": [
+										{ "unit": "s" }
+									],
+									"min": 0,
+									"max": 30
+								},
+								{
+									"type": "hbargraph",
+									"label": "Decay time  8",
+									"varname": "fHbargraph316",
+									"shortname": "Decay_time_8",
+									"address": "/VibeReverb/Decay_bands/Decay_time/Decay_time__8",
+									"index": 32136,
+									"meta": [
+										{ "unit": "s" }
+									],
+									"min": 0,
+									"max": 30
+								},
+								{
+									"type": "hbargraph",
+									"label": "Decay time  9",
+									"varname": "fHbargraph317",
+									"shortname": "Decay_time_9",
+									"address": "/VibeReverb/Decay_bands/Decay_time/Decay_time__9",
+									"index": 32144,
+									"meta": [
+										{ "unit": "s" }
+									],
+									"min": 0,
+									"max": 30
+								},
+								{
+									"type": "hbargraph",
+									"label": "Decay time 10",
+									"varname": "fHbargraph318",
+									"shortname": "Decay_time_10",
+									"address": "/VibeReverb/Decay_bands/Decay_time/Decay_time_10",
+									"index": 32152,
+									"meta": [
+										{ "unit": "s" }
+									],
+									"min": 0,
+									"max": 30
+								},
+								{
+									"type": "hbargraph",
+									"label": "Decay time 11",
+									"varname": "fHbargraph319",
+									"shortname": "Decay_time_11",
+									"address": "/VibeReverb/Decay_bands/Decay_time/Decay_time_11",
+									"index": 32160,
+									"meta": [
+										{ "unit": "s" }
+									],
+									"min": 0,
+									"max": 30
+								},
+								{
+									"type": "hbargraph",
+									"label": "Decay time 12",
+									"varname": "fHbargraph320",
+									"shortname": "Decay_time_12",
+									"address": "/VibeReverb/Decay_bands/Decay_time/Decay_time_12",
+									"index": 32168,
+									"meta": [
+										{ "unit": "s" }
+									],
+									"min": 0,
+									"max": 30
+								}
+							]
+						}
+					]
+				},
+				{
+					"type": "vgroup",
+					"label": "Materials",
+					"meta": [
+						{ "5": "" }
+					],
+					"items": [ 
+						{
+							"type": "vgroup",
+							"label": "Walls",
+							"meta": [
+								{ "0": "" }
+							],
+							"items": [ 
+								{
+									"type": "hslider",
+									"label": "Walls absorption  1",
+									"varname": "fHslider1",
+									"shortname": "Walls_absorption_1",
+									"address": "/VibeReverb/Materials/Walls/Walls_absorption__1",
+									"index": 1080,
+									"init": 0.01,
+									"min": 0,
+									"max": 1,
+									"step": 0.001
+								},
+								{
+									"type": "hslider",
+									"label": "Walls absorption  2",
+									"varname": "fHslider7",
+									"shortname": "Walls_absorption_2",
+									"address": "/VibeReverb/Materials/Walls/Walls_absorption__2",
+									"index": 1104,
+									"init": 0.01,
+									"min": 0,
+									"max": 1,
+									"step": 0.001
+								},
+								{
+									"type": "hslider",
+									"label": "Walls absorption  3",
+									"varname": "fHslider13",
+									"shortname": "Walls_absorption_3",
+									"address": "/VibeReverb/Materials/Walls/Walls_absorption__3",
+									"index": 1128,
+									"init": 0.013561438102252753,
+									"min": 0,
+									"max": 1,
+									"step": 0.001
+								},
+								{
+									"type": "hslider",
+									"label": "Walls absorption  4",
+									"varname": "fHslider19",
+									"shortname": "Walls_absorption_4",
+									"address": "/VibeReverb/Materials/Walls/Walls_absorption__4",
+									"index": 1152,
+									"init": 0.02,
+									"min": 0,
+									"max": 1,
+									"step": 0.001
+								},
+								{
+									"type": "hslider",
+									"label": "Walls absorption  5",
+									"varname": "fHslider25",
+									"shortname": "Walls_absorption_5",
+									"address": "/VibeReverb/Materials/Walls/Walls_absorption__5",
+									"index": 1744,
+									"init": 0.02,
+									"min": 0,
+									"max": 1,
+									"step": 0.001
+								},
+								{
+									"type": "hslider",
+									"label": "Walls absorption  6",
+									"varname": "fHslider31",
+									"shortname": "Walls_absorption_6",
+									"address": "/VibeReverb/Materials/Walls/Walls_absorption__6",
+									"index": 1768,
+									"init": 0.02333423733725192,
+									"min": 0,
+									"max": 1,
+									"step": 0.001
+								},
+								{
+									"type": "hslider",
+									"label": "Walls absorption  7",
+									"varname": "fHslider37",
+									"shortname": "Walls_absorption_7",
+									"address": "/VibeReverb/Materials/Walls/Walls_absorption__7",
+									"index": 1792,
+									"init": 0.03,
+									"min": 0,
+									"max": 1,
+									"step": 0.001
+								},
+								{
+									"type": "hslider",
+									"label": "Walls absorption  8",
+									"varname": "fHslider43",
+									"shortname": "Walls_absorption_8",
+									"address": "/VibeReverb/Materials/Walls/Walls_absorption__8",
+									"index": 1816,
+									"init": 0.03678071905112638,
+									"min": 0,
+									"max": 1,
+									"step": 0.001
+								},
+								{
+									"type": "hslider",
+									"label": "Walls absorption  9",
+									"varname": "fHslider49",
+									"shortname": "Walls_absorption_9",
+									"address": "/VibeReverb/Materials/Walls/Walls_absorption__9",
+									"index": 1832,
+									"init": 0.04321928094887363,
+									"min": 0,
+									"max": 1,
+									"step": 0.001
+								},
+								{
+									"type": "hslider",
+									"label": "Walls absorption 10",
+									"varname": "fHslider55",
+									"shortname": "Walls_absorption_10",
+									"address": "/VibeReverb/Materials/Walls/Walls_absorption_10",
+									"index": 1856,
+									"init": 0.05,
+									"min": 0,
+									"max": 1,
+									"step": 0.001
+								},
+								{
+									"type": "hslider",
+									"label": "Walls absorption 11",
+									"varname": "fHslider61",
+									"shortname": "Walls_absorption_11",
+									"address": "/VibeReverb/Materials/Walls/Walls_absorption_11",
+									"index": 1880,
+									"init": 0.05,
+									"min": 0,
+									"max": 1,
+									"step": 0.001
+								},
+								{
+									"type": "hslider",
+									"label": "Walls absorption 12",
+									"varname": "fHslider67",
+									"shortname": "Walls_absorption_12",
+									"address": "/VibeReverb/Materials/Walls/Walls_absorption_12",
+									"index": 1904,
+									"init": 0.05,
+									"min": 0,
+									"max": 1,
+									"step": 0.001
+								}
+							]
+						},
+						{
+							"type": "vgroup",
+							"label": "Ceiling",
+							"meta": [
+								{ "1": "" }
+							],
+							"items": [ 
+								{
+									"type": "hslider",
+									"label": "Ceiling absorption  1",
+									"varname": "fHslider2",
+									"shortname": "Ceiling_absorption_1",
+									"address": "/VibeReverb/Materials/Ceiling/Ceiling_absorption__1",
+									"index": 1088,
+									"init": 0.28,
+									"min": 0,
+									"max": 1,
+									"step": 0.001
+								},
+								{
+									"type": "hslider",
+									"label": "Ceiling absorption  2",
+									"varname": "fHslider8",
+									"shortname": "Ceiling_absorption_2",
+									"address": "/VibeReverb/Materials/Ceiling/Ceiling_absorption__2",
+									"index": 1112,
+									"init": 0.28,
+									"min": 0,
+									"max": 1,
+									"step": 0.001
+								},
+								{
+									"type": "hslider",
+									"label": "Ceiling absorption  3",
+									"varname": "fHslider14",
+									"shortname": "Ceiling_absorption_3",
+									"address": "/VibeReverb/Materials/Ceiling/Ceiling_absorption__3",
+									"index": 1136,
+									"init": 0.2586313713864835,
+									"min": 0,
+									"max": 1,
+									"step": 0.001
+								},
+								{
+									"type": "hslider",
+									"label": "Ceiling absorption  4",
+									"varname": "fHslider20",
+									"shortname": "Ceiling_absorption_4",
+									"address": "/VibeReverb/Materials/Ceiling/Ceiling_absorption__4",
+									"index": 1160,
+									"init": 0.22,
+									"min": 0,
+									"max": 1,
+									"step": 0.001
+								},
+								{
+									"type": "hslider",
+									"label": "Ceiling absorption  5",
+									"varname": "fHslider26",
+									"shortname": "Ceiling_absorption_5",
+									"address": "/VibeReverb/Materials/Ceiling/Ceiling_absorption__5",
+									"index": 1176,
+									"init": 0.18609640474436812,
+									"min": 0,
+									"max": 1,
+									"step": 0.001
+								},
+								{
+									"type": "hslider",
+									"label": "Ceiling absorption  6",
+									"varname": "fHslider32",
+									"shortname": "Ceiling_absorption_6",
+									"address": "/VibeReverb/Materials/Ceiling/Ceiling_absorption__6",
+									"index": 1200,
+									"init": 0.14332610130198464,
+									"min": 0,
+									"max": 1,
+									"step": 0.001
+								},
+								{
+									"type": "hslider",
+									"label": "Ceiling absorption  7",
+									"varname": "fHslider38",
+									"shortname": "Ceiling_absorption_7",
+									"address": "/VibeReverb/Materials/Ceiling/Ceiling_absorption__7",
+									"index": 1224,
+									"init": 0.09,
+									"min": 0,
+									"max": 1,
+									"step": 0.001
+								},
+								{
+									"type": "hslider",
+									"label": "Ceiling absorption  8",
+									"varname": "fHslider44",
+									"shortname": "Ceiling_absorption_8",
+									"address": "/VibeReverb/Materials/Ceiling/Ceiling_absorption__8",
+									"index": 1248,
+									"init": 0.09678071905112638,
+									"min": 0,
+									"max": 1,
+									"step": 0.001
+								},
+								{
+									"type": "hslider",
+									"label": "Ceiling absorption  9",
+									"varname": "fHslider50",
+									"shortname": "Ceiling_absorption_9",
+									"address": "/VibeReverb/Materials/Ceiling/Ceiling_absorption__9",
+									"index": 1840,
+									"init": 0.10321928094887363,
+									"min": 0,
+									"max": 1,
+									"step": 0.001
+								},
+								{
+									"type": "hslider",
+									"label": "Ceiling absorption 10",
+									"varname": "fHslider56",
+									"shortname": "Ceiling_absorption_10",
+									"address": "/VibeReverb/Materials/Ceiling/Ceiling_absorption_10",
+									"index": 1864,
+									"init": 0.11,
+									"min": 0,
+									"max": 1,
+									"step": 0.001
+								},
+								{
+									"type": "hslider",
+									"label": "Ceiling absorption 11",
+									"varname": "fHslider62",
+									"shortname": "Ceiling_absorption_11",
+									"address": "/VibeReverb/Materials/Ceiling/Ceiling_absorption_11",
+									"index": 1888,
+									"init": 0.11,
+									"min": 0,
+									"max": 1,
+									"step": 0.001
+								},
+								{
+									"type": "hslider",
+									"label": "Ceiling absorption 12",
+									"varname": "fHslider68",
+									"shortname": "Ceiling_absorption_12",
+									"address": "/VibeReverb/Materials/Ceiling/Ceiling_absorption_12",
+									"index": 1912,
+									"init": 0.11,
+									"min": 0,
+									"max": 1,
+									"step": 0.001
+								}
+							]
+						},
+						{
+							"type": "vgroup",
+							"label": "Floor",
+							"meta": [
+								{ "2": "" }
+							],
+							"items": [ 
+								{
+									"type": "hslider",
+									"label": "Floor absorption  1",
+									"varname": "fHslider3",
+									"shortname": "Floor_absorption_1",
+									"address": "/VibeReverb/Materials/Floor/Floor_absorption__1",
+									"index": 1096,
+									"init": 0.39,
+									"min": 0,
+									"max": 1,
+									"step": 0.001
+								},
+								{
+									"type": "hslider",
+									"label": "Floor absorption  2",
+									"varname": "fHslider9",
+									"shortname": "Floor_absorption_2",
+									"address": "/VibeReverb/Materials/Floor/Floor_absorption__2",
+									"index": 1120,
+									"init": 0.39,
+									"min": 0,
+									"max": 1,
+									"step": 0.001
+								},
+								{
+									"type": "hslider",
+									"label": "Floor absorption  3",
+									"varname": "fHslider15",
+									"shortname": "Floor_absorption_3",
+									"address": "/VibeReverb/Materials/Floor/Floor_absorption__3",
+									"index": 1144,
+									"init": 0.45410588584054956,
+									"min": 0,
+									"max": 1,
+									"step": 0.001
+								},
+								{
+									"type": "hslider",
+									"label": "Floor absorption  4",
+									"varname": "fHslider21",
+									"shortname": "Floor_absorption_4",
+									"address": "/VibeReverb/Materials/Floor/Floor_absorption__4",
+									"index": 1168,
+									"init": 0.57,
+									"min": 0,
+									"max": 1,
+									"step": 0.001
+								},
+								{
+									"type": "hslider",
+									"label": "Floor absorption  5",
+									"varname": "fHslider27",
+									"shortname": "Floor_absorption_5",
+									"address": "/VibeReverb/Materials/Floor/Floor_absorption__5",
+									"index": 1184,
+									"init": 0.7259565381759068,
+									"min": 0,
+									"max": 1,
+									"step": 0.001
+								},
+								{
+									"type": "hslider",
+									"label": "Floor absorption  6",
+									"varname": "fHslider33",
+									"shortname": "Floor_absorption_6",
+									"address": "/VibeReverb/Materials/Floor/Floor_absorption__6",
+									"index": 1208,
+									"init": 0.8466793227215268,
+									"min": 0,
+									"max": 1,
+									"step": 0.001
+								},
+								{
+									"type": "hslider",
+									"label": "Floor absorption  7",
+									"varname": "fHslider39",
+									"shortname": "Floor_absorption_7",
+									"address": "/VibeReverb/Materials/Floor/Floor_absorption__7",
+									"index": 1232,
+									"init": 0.94,
+									"min": 0,
+									"max": 1,
+									"step": 0.001
+								},
+								{
+									"type": "hslider",
+									"label": "Floor absorption  8",
+									"varname": "fHslider45",
+									"shortname": "Floor_absorption_8",
+									"address": "/VibeReverb/Materials/Floor/Floor_absorption__8",
+									"index": 1256,
+									"init": 0.9264385618977473,
+									"min": 0,
+									"max": 1,
+									"step": 0.001
+								},
+								{
+									"type": "hslider",
+									"label": "Floor absorption  9",
+									"varname": "fHslider51",
+									"shortname": "Floor_absorption_9",
+									"address": "/VibeReverb/Materials/Floor/Floor_absorption__9",
+									"index": 1280,
+									"init": 0.9039035952556319,
+									"min": 0,
+									"max": 1,
+									"step": 0.001
+								},
+								{
+									"type": "hslider",
+									"label": "Floor absorption 10",
+									"varname": "fHslider57",
+									"shortname": "Floor_absorption_10",
+									"address": "/VibeReverb/Materials/Floor/Floor_absorption_10",
+									"index": 1304,
+									"init": 0.87,
+									"min": 0,
+									"max": 1,
+									"step": 0.001
+								},
+								{
+									"type": "hslider",
+									"label": "Floor absorption 11",
+									"varname": "fHslider63",
+									"shortname": "Floor_absorption_11",
+									"address": "/VibeReverb/Materials/Floor/Floor_absorption_11",
+									"index": 1328,
+									"init": 0.87,
+									"min": 0,
+									"max": 1,
+									"step": 0.001
+								},
+								{
+									"type": "hslider",
+									"label": "Floor absorption 12",
+									"varname": "fHslider69",
+									"shortname": "Floor_absorption_12",
+									"address": "/VibeReverb/Materials/Floor/Floor_absorption_12",
+									"index": 1920,
+									"init": 0.87,
+									"min": 0,
+									"max": 1,
+									"step": 0.001
+								}
+							]
+						}
+					]
+				},
+				{
+					"type": "vgroup",
+					"label": "Network",
+					"meta": [
+						{ "6": "" }
+					],
+					"items": [ 
+						{
+							"type": "nentry",
+							"label": "FDN order",
+							"varname": "fEntry144",
+							"shortname": "FDN_order",
+							"address": "/VibeReverb/Network/FDN_order",
+							"index": 7048,
+							"meta": [
+								{ "0": "" },
+								{ "style": "menu{'4 lines':0;'8 lines':1;'12 lines':2;'16 lines':3;'24 lines':4;'32 lines':5}" }
+							],
+							"init": 3,
+							"min": 0,
+							"max": 5,
+							"step": 1
+						},
+						{
+							"type": "nentry",
+							"label": "Matrix",
+							"varname": "fEntry154",
+							"shortname": "Matrix",
+							"address": "/VibeReverb/Network/Matrix",
+							"index": 872,
+							"meta": [
+								{ "1": "" },
+								{ "style": "menu{'Householder':0;'Nested Householder':1;'Hadamard':2}" }
+							],
+							"init": 1,
+							"min": 0,
+							"max": 2,
+							"step": 1
+						},
+						{
+							"type": "hslider",
+							"label": "Diffusion",
+							"varname": "fHslider143",
+							"shortname": "Diffusion",
+							"address": "/VibeReverb/Network/Diffusion",
+							"index": 2200,
+							"meta": [
+								{ "2": "" },
+								{ "unit": "%" }
+							],
+							"init": 60,
+							"min": 0,
+							"max": 100,
+							"step": 0.1
+						},
+						{
+							"type": "hslider",
+							"label": "Mod rate",
+							"varname": "fHslider149",
+							"shortname": "Mod_rate",
+							"address": "/VibeReverb/Network/Mod_rate",
+							"index": 17664,
+							"meta": [
+								{ "3": "" },
+								{ "scale": "log" },
+								{ "unit": "Hz" }
+							],
+							"init": 0.4,
+							"min": 0.05,
+							"max": 2,
+							"step": 0.01
+						},
+						{
+							"type": "hslider",
+							"label": "Mod depth",
+							"varname": "fHslider150",
+							"shortname": "Mod_depth",
+							"address": "/VibeReverb/Network/Mod_depth",
+							"index": 2376,
+							"meta": [
+								{ "4": "" },
+								{ "unit": "ms" }
+							],
+							"init": 0.25,
+							"min": 0,
+							"max": 2,
+							"step": 0.01
+						},
+						{
+							"type": "hslider",
+							"label": "Matrix mod",
+							"varname": "fHslider152",
+							"shortname": "Matrix_mod",
+							"address": "/VibeReverb/Network/Matrix_mod",
+							"index": 2392,
+							"meta": [
+								{ "5": "" },
+								{ "unit": "%" }
+							],
+							"init": 80,
+							"min": 0,
+							"max": 100,
+							"step": 0.1
+						},
+						{
+							"type": "hslider",
+							"label": "Matrix rate",
+							"varname": "fHslider153",
+							"shortname": "Matrix_rate",
+							"address": "/VibeReverb/Network/Matrix_rate",
+							"index": 360,
+							"meta": [
+								{ "6": "" },
+								{ "scale": "log" },
+								{ "unit": "Hz" }
+							],
+							"init": 2,
+							"min": 0.1,
+							"max": 5,
+							"step": 0.01
+						},
+						{
+							"type": "hslider",
+							"label": "Line diffusion",
+							"varname": "fHslider151",
+							"shortname": "Line_diffusion",
+							"address": "/VibeReverb/Network/Line_diffusion",
+							"index": 2368,
+							"meta": [
+								{ "7": "" },
+								{ "unit": "%" }
+							],
+							"init": 50,
+							"min": 0,
+							"max": 100,
+							"step": 0.1
+						}
+					]
+				},
+				{
+					"type": "vgroup",
+					"label": "Shape",
+					"meta": [
+						{ "7": "" }
+					],
+					"items": [ 
+						{
+							"type": "nentry",
+							"label": "Room shape",
+							"varname": "fEntry101",
+							"shortname": "Room_shape",
+							"address": "/VibeReverb/Shape/Room_shape",
+							"index": 1472,
+							"meta": [
+								{ "0": "" },
+								{ "style": "menu{'Shoebox':0;'Polygon':1;'Basilica':2;'Latin cross':3;'Rotunda':4}" }
+							],
+							"init": 0,
+							"min": 0,
+							"max": 4,
+							"step": 1
+						},
+						{
+							"type": "hslider",
+							"label": "Nave width",
+							"varname": "fHslider102",
+							"shortname": "Nave_width",
+							"address": "/VibeReverb/Shape/Nave_width",
+							"index": 1480,
+							"meta": [
+								{ "1": "" },
+								{ "unit": "m" }
+							],
+							"init": 10,
+							"min": 2,
+							"max": 40,
+							"step": 0.01
+						},
+						{
+							"type": "hslider",
+							"label": "Transept depth",
+							"varname": "fHslider103",
+							"shortname": "Transept_depth",
+							"address": "/VibeReverb/Shape/Transept_depth",
+							"index": 1488,
+							"meta": [
+								{ "2": "" },
+								{ "unit": "m" }
+							],
+							"init": 10,
+							"min": 2,
+							"max": 60,
+							"step": 0.01
+						},
+						{
+							"type": "nentry",
+							"label": "Rotunda sides",
+							"varname": "fEntry104",
+							"shortname": "Rotunda_sides",
+							"address": "/VibeReverb/Shape/Rotunda_sides",
+							"index": 2040,
+							"meta": [
+								{ "3": "" }
+							],
+							"init": 12,
+							"min": 6,
+							"max": 16,
+							"step": 1
+						},
+						{
+							"type": "hslider",
+							"label": "Vault rise",
+							"varname": "fHslider105",
+							"shortname": "Vault_rise",
+							"address": "/VibeReverb/Shape/Vault_rise",
+							"index": 2048,
+							"meta": [
+								{ "4": "" },
+								{ "unit": "m" }
+							],
+							"init": 5,
+							"min": 0,
+							"max": 30,
+							"step": 0.01
+						},
+						{
+							"type": "nentry",
+							"label": "Polygon corners",
+							"varname": "fEntry106",
+							"shortname": "Polygon_corners",
+							"address": "/VibeReverb/Shape/Polygon_corners",
+							"index": 2056,
+							"meta": [
+								{ "5": "" }
+							],
+							"init": 6,
+							"min": 3,
+							"max": 16,
+							"step": 1
+						},
+						{
+							"type": "vgroup",
+							"label": "X",
+							"meta": [
+								{ "6": "" }
+							],
+							"items": [ 
+								{
+									"type": "hslider",
+									"label": "Corner  1 X",
+									"varname": "fHslider107",
+									"shortname": "Corner_1_X",
+									"address": "/VibeReverb/Shape/X/Corner__1_X",
+									"index": 1496,
+									"meta": [
+										{ "unit": "%" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 100,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Corner  2 X",
+									"varname": "fHslider109",
+									"shortname": "Corner_2_X",
+									"address": "/VibeReverb/Shape/X/Corner__2_X",
+									"index": 1512,
+									"meta": [
+										{ "unit": "%" }
+									],
+									"init": 100,
+									"min": 0,
+									"max": 100,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Corner  3 X",
+									"varname": "fHslider111",
+									"shortname": "Corner_3_X",
+									"address": "/VibeReverb/Shape/X/Corner__3_X",
+									"index": 2072,
+									"meta": [
+										{ "unit": "%" }
+									],
+									"init": 100,
+									"min": 0,
+									"max": 100,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Corner  4 X",
+									"varname": "fHslider113",
+									"shortname": "Corner_4_X",
+									"address": "/VibeReverb/Shape/X/Corner__4_X",
+									"index": 2088,
+									"meta": [
+										{ "unit": "%" }
+									],
+									"init": 70,
+									"min": 0,
+									"max": 100,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Corner  5 X",
+									"varname": "fHslider115",
+									"shortname": "Corner_5_X",
+									"address": "/VibeReverb/Shape/X/Corner__5_X",
+									"index": 1528,
+									"meta": [
+										{ "unit": "%" }
+									],
+									"init": 30,
+									"min": 0,
+									"max": 100,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Corner  6 X",
+									"varname": "fHslider117",
+									"shortname": "Corner_6_X",
+									"address": "/VibeReverb/Shape/X/Corner__6_X",
+									"index": 2096,
+									"meta": [
+										{ "unit": "%" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 100,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Corner  7 X",
+									"varname": "fHslider119",
+									"shortname": "Corner_7_X",
+									"address": "/VibeReverb/Shape/X/Corner__7_X",
+									"index": 2112,
+									"meta": [
+										{ "unit": "%" }
+									],
+									"init": 50,
+									"min": 0,
+									"max": 100,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Corner  8 X",
+									"varname": "fHslider121",
+									"shortname": "Corner_8_X",
+									"address": "/VibeReverb/Shape/X/Corner__8_X",
+									"index": 1552,
+									"meta": [
+										{ "unit": "%" }
+									],
+									"init": 50,
+									"min": 0,
+									"max": 100,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Corner  9 X",
+									"varname": "fHslider123",
+									"shortname": "Corner_9_X",
+									"address": "/VibeReverb/Shape/X/Corner__9_X",
+									"index": 2120,
+									"meta": [
+										{ "unit": "%" }
+									],
+									"init": 50,
+									"min": 0,
+									"max": 100,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Corner 10 X",
+									"varname": "fHslider125",
+									"shortname": "Corner_10_X",
+									"address": "/VibeReverb/Shape/X/Corner_10_X",
+									"index": 2136,
+									"meta": [
+										{ "unit": "%" }
+									],
+									"init": 50,
+									"min": 0,
+									"max": 100,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Corner 11 X",
+									"varname": "fHslider127",
+									"shortname": "Corner_11_X",
+									"address": "/VibeReverb/Shape/X/Corner_11_X",
+									"index": 1576,
+									"meta": [
+										{ "unit": "%" }
+									],
+									"init": 50,
+									"min": 0,
+									"max": 100,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Corner 12 X",
+									"varname": "fHslider129",
+									"shortname": "Corner_12_X",
+									"address": "/VibeReverb/Shape/X/Corner_12_X",
+									"index": 2144,
+									"meta": [
+										{ "unit": "%" }
+									],
+									"init": 50,
+									"min": 0,
+									"max": 100,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Corner 13 X",
+									"varname": "fHslider131",
+									"shortname": "Corner_13_X",
+									"address": "/VibeReverb/Shape/X/Corner_13_X",
+									"index": 2160,
+									"meta": [
+										{ "unit": "%" }
+									],
+									"init": 50,
+									"min": 0,
+									"max": 100,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Corner 14 X",
+									"varname": "fHslider133",
+									"shortname": "Corner_14_X",
+									"address": "/VibeReverb/Shape/X/Corner_14_X",
+									"index": 1600,
+									"meta": [
+										{ "unit": "%" }
+									],
+									"init": 50,
+									"min": 0,
+									"max": 100,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Corner 15 X",
+									"varname": "fHslider135",
+									"shortname": "Corner_15_X",
+									"address": "/VibeReverb/Shape/X/Corner_15_X",
+									"index": 1616,
+									"meta": [
+										{ "unit": "%" }
+									],
+									"init": 50,
+									"min": 0,
+									"max": 100,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Corner 16 X",
+									"varname": "fHslider137",
+									"shortname": "Corner_16_X",
+									"address": "/VibeReverb/Shape/X/Corner_16_X",
+									"index": 2176,
+									"meta": [
+										{ "unit": "%" }
+									],
+									"init": 50,
+									"min": 0,
+									"max": 100,
+									"step": 0.1
+								}
+							]
+						},
+						{
+							"type": "vgroup",
+							"label": "Y",
+							"meta": [
+								{ "7": "" }
+							],
+							"items": [ 
+								{
+									"type": "hslider",
+									"label": "Corner  1 Y",
+									"varname": "fHslider108",
+									"shortname": "Corner_1_Y",
+									"address": "/VibeReverb/Shape/Y/Corner__1_Y",
+									"index": 1504,
+									"meta": [
+										{ "unit": "%" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 100,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Corner  2 Y",
+									"varname": "fHslider110",
+									"shortname": "Corner_2_Y",
+									"address": "/VibeReverb/Shape/Y/Corner__2_Y",
+									"index": 2064,
+									"meta": [
+										{ "unit": "%" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 100,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Corner  3 Y",
+									"varname": "fHslider112",
+									"shortname": "Corner_3_Y",
+									"address": "/VibeReverb/Shape/Y/Corner__3_Y",
+									"index": 2080,
+									"meta": [
+										{ "unit": "%" }
+									],
+									"init": 75,
+									"min": 0,
+									"max": 100,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Corner  4 Y",
+									"varname": "fHslider114",
+									"shortname": "Corner_4_Y",
+									"address": "/VibeReverb/Shape/Y/Corner__4_Y",
+									"index": 1520,
+									"meta": [
+										{ "unit": "%" }
+									],
+									"init": 100,
+									"min": 0,
+									"max": 100,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Corner  5 Y",
+									"varname": "fHslider116",
+									"shortname": "Corner_5_Y",
+									"address": "/VibeReverb/Shape/Y/Corner__5_Y",
+									"index": 1536,
+									"meta": [
+										{ "unit": "%" }
+									],
+									"init": 100,
+									"min": 0,
+									"max": 100,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Corner  6 Y",
+									"varname": "fHslider118",
+									"shortname": "Corner_6_Y",
+									"address": "/VibeReverb/Shape/Y/Corner__6_Y",
+									"index": 2104,
+									"meta": [
+										{ "unit": "%" }
+									],
+									"init": 75,
+									"min": 0,
+									"max": 100,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Corner  7 Y",
+									"varname": "fHslider120",
+									"shortname": "Corner_7_Y",
+									"address": "/VibeReverb/Shape/Y/Corner__7_Y",
+									"index": 1544,
+									"meta": [
+										{ "unit": "%" }
+									],
+									"init": 50,
+									"min": 0,
+									"max": 100,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Corner  8 Y",
+									"varname": "fHslider122",
+									"shortname": "Corner_8_Y",
+									"address": "/VibeReverb/Shape/Y/Corner__8_Y",
+									"index": 1560,
+									"meta": [
+										{ "unit": "%" }
+									],
+									"init": 50,
+									"min": 0,
+									"max": 100,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Corner  9 Y",
+									"varname": "fHslider124",
+									"shortname": "Corner_9_Y",
+									"address": "/VibeReverb/Shape/Y/Corner__9_Y",
+									"index": 2128,
+									"meta": [
+										{ "unit": "%" }
+									],
+									"init": 50,
+									"min": 0,
+									"max": 100,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Corner 10 Y",
+									"varname": "fHslider126",
+									"shortname": "Corner_10_Y",
+									"address": "/VibeReverb/Shape/Y/Corner_10_Y",
+									"index": 1568,
+									"meta": [
+										{ "unit": "%" }
+									],
+									"init": 50,
+									"min": 0,
+									"max": 100,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Corner 11 Y",
+									"varname": "fHslider128",
+									"shortname": "Corner_11_Y",
+									"address": "/VibeReverb/Shape/Y/Corner_11_Y",
+									"index": 1584,
+									"meta": [
+										{ "unit": "%" }
+									],
+									"init": 50,
+									"min": 0,
+									"max": 100,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Corner 12 Y",
+									"varname": "fHslider130",
+									"shortname": "Corner_12_Y",
+									"address": "/VibeReverb/Shape/Y/Corner_12_Y",
+									"index": 2152,
+									"meta": [
+										{ "unit": "%" }
+									],
+									"init": 50,
+									"min": 0,
+									"max": 100,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Corner 13 Y",
+									"varname": "fHslider132",
+									"shortname": "Corner_13_Y",
+									"address": "/VibeReverb/Shape/Y/Corner_13_Y",
+									"index": 1592,
+									"meta": [
+										{ "unit": "%" }
+									],
+									"init": 50,
+									"min": 0,
+									"max": 100,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Corner 14 Y",
+									"varname": "fHslider134",
+									"shortname": "Corner_14_Y",
+									"address": "/VibeReverb/Shape/Y/Corner_14_Y",
+									"index": 1608,
+									"meta": [
+										{ "unit": "%" }
+									],
+									"init": 50,
+									"min": 0,
+									"max": 100,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Corner 15 Y",
+									"varname": "fHslider136",
+									"shortname": "Corner_15_Y",
+									"address": "/VibeReverb/Shape/Y/Corner_15_Y",
+									"index": 2168,
+									"meta": [
+										{ "unit": "%" }
+									],
+									"init": 50,
+									"min": 0,
+									"max": 100,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Corner 16 Y",
+									"varname": "fHslider138",
+									"shortname": "Corner_16_Y",
+									"address": "/VibeReverb/Shape/Y/Corner_16_Y",
+									"index": 2184,
+									"meta": [
+										{ "unit": "%" }
+									],
+									"init": 50,
+									"min": 0,
+									"max": 100,
+									"step": 0.1
+								}
+							]
+						}
+					]
+				},
+				{
+					"type": "hgroup",
+					"label": "Dry EQ",
+					"meta": [
+						{ "8": "" }
+					],
+					"items": [ 
+						{
+							"type": "vgroup",
+							"label": "1",
+							"items": [ 
+								{
+									"type": "checkbox",
+									"label": "Dry EQ  1 On",
+									"varname": "fCheckbox159",
+									"shortname": "Dry_EQ_1_On",
+									"address": "/VibeReverb/Dry_EQ/1/Dry_EQ__1_On",
+									"index": 680,
+									"meta": [
+										{ "0": "" }
+									]
+								},
+								{
+									"type": "nentry",
+									"label": "Dry EQ  1 Type",
+									"varname": "fEntry157",
+									"shortname": "Dry_EQ_1_Type",
+									"address": "/VibeReverb/Dry_EQ/1/Dry_EQ__1_Type",
+									"index": 72,
+									"meta": [
+										{ "1": "" },
+										{ "style": "menu{'Bell':0;'Low shelf':1;'High shelf':2;'High-pass':3;'Low-pass':4;'Notch':5;'Band-pass':6;'Tilt':7}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 7,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Dry EQ  1 Freq",
+									"varname": "fHslider160",
+									"shortname": "Dry_EQ_1_Freq",
+									"address": "/VibeReverb/Dry_EQ/1/Dry_EQ__1_Freq",
+									"index": 2216,
+									"meta": [
+										{ "2": "" },
+										{ "scale": "log" },
+										{ "unit": "Hz" }
+									],
+									"init": 40,
+									"min": 20,
+									"max": 20000,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Dry EQ  1 Gain",
+									"varname": "fHslider161",
+									"shortname": "Dry_EQ_1_Gain",
+									"address": "/VibeReverb/Dry_EQ/1/Dry_EQ__1_Gain",
+									"index": 88,
+									"meta": [
+										{ "3": "" },
+										{ "unit": "dB" }
+									],
+									"init": 0,
+									"min": -24,
+									"max": 24,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Dry EQ  1 Q",
+									"varname": "fHslider162",
+									"shortname": "Dry_EQ_1_Q",
+									"address": "/VibeReverb/Dry_EQ/1/Dry_EQ__1_Q",
+									"index": 688,
+									"meta": [
+										{ "4": "" },
+										{ "scale": "log" }
+									],
+									"init": 0.71,
+									"min": 0.1,
+									"max": 18,
+									"step": 0.01
+								},
+								{
+									"type": "nentry",
+									"label": "Dry EQ  1 Slope",
+									"varname": "fEntry158",
+									"shortname": "Dry_EQ_1_Slope",
+									"address": "/VibeReverb/Dry_EQ/1/Dry_EQ__1_Slope",
+									"index": 80,
+									"meta": [
+										{ "5": "" },
+										{ "style": "menu{'12 dB/oct':0;'24 dB/oct':1;'36 dB/oct':2;'48 dB/oct':3}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 3,
+									"step": 1
+								}
+							]
+						},
+						{
+							"type": "vgroup",
+							"label": "2",
+							"items": [ 
+								{
+									"type": "checkbox",
+									"label": "Dry EQ  2 On",
+									"varname": "fCheckbox165",
+									"shortname": "Dry_EQ_2_On",
+									"address": "/VibeReverb/Dry_EQ/2/Dry_EQ__2_On",
+									"index": 696,
+									"meta": [
+										{ "0": "" }
+									]
+								},
+								{
+									"type": "nentry",
+									"label": "Dry EQ  2 Type",
+									"varname": "fEntry163",
+									"shortname": "Dry_EQ_2_Type",
+									"address": "/VibeReverb/Dry_EQ/2/Dry_EQ__2_Type",
+									"index": 96,
+									"meta": [
+										{ "1": "" },
+										{ "style": "menu{'Bell':0;'Low shelf':1;'High shelf':2;'High-pass':3;'Low-pass':4;'Notch':5;'Band-pass':6;'Tilt':7}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 7,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Dry EQ  2 Freq",
+									"varname": "fHslider166",
+									"shortname": "Dry_EQ_2_Freq",
+									"address": "/VibeReverb/Dry_EQ/2/Dry_EQ__2_Freq",
+									"index": 2240,
+									"meta": [
+										{ "2": "" },
+										{ "scale": "log" },
+										{ "unit": "Hz" }
+									],
+									"init": 68.13008087094896,
+									"min": 20,
+									"max": 20000,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Dry EQ  2 Gain",
+									"varname": "fHslider167",
+									"shortname": "Dry_EQ_2_Gain",
+									"address": "/VibeReverb/Dry_EQ/2/Dry_EQ__2_Gain",
+									"index": 112,
+									"meta": [
+										{ "3": "" },
+										{ "unit": "dB" }
+									],
+									"init": 0,
+									"min": -24,
+									"max": 24,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Dry EQ  2 Q",
+									"varname": "fHslider168",
+									"shortname": "Dry_EQ_2_Q",
+									"address": "/VibeReverb/Dry_EQ/2/Dry_EQ__2_Q",
+									"index": 704,
+									"meta": [
+										{ "4": "" },
+										{ "scale": "log" }
+									],
+									"init": 0.71,
+									"min": 0.1,
+									"max": 18,
+									"step": 0.01
+								},
+								{
+									"type": "nentry",
+									"label": "Dry EQ  2 Slope",
+									"varname": "fEntry164",
+									"shortname": "Dry_EQ_2_Slope",
+									"address": "/VibeReverb/Dry_EQ/2/Dry_EQ__2_Slope",
+									"index": 104,
+									"meta": [
+										{ "5": "" },
+										{ "style": "menu{'12 dB/oct':0;'24 dB/oct':1;'36 dB/oct':2;'48 dB/oct':3}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 3,
+									"step": 1
+								}
+							]
+						},
+						{
+							"type": "vgroup",
+							"label": "3",
+							"items": [ 
+								{
+									"type": "checkbox",
+									"label": "Dry EQ  3 On",
+									"varname": "fCheckbox171",
+									"shortname": "Dry_EQ_3_On",
+									"address": "/VibeReverb/Dry_EQ/3/Dry_EQ__3_On",
+									"index": 712,
+									"meta": [
+										{ "0": "" }
+									]
+								},
+								{
+									"type": "nentry",
+									"label": "Dry EQ  3 Type",
+									"varname": "fEntry169",
+									"shortname": "Dry_EQ_3_Type",
+									"address": "/VibeReverb/Dry_EQ/3/Dry_EQ__3_Type",
+									"index": 120,
+									"meta": [
+										{ "1": "" },
+										{ "style": "menu{'Bell':0;'Low shelf':1;'High shelf':2;'High-pass':3;'Low-pass':4;'Notch':5;'Band-pass':6;'Tilt':7}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 7,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Dry EQ  3 Freq",
+									"varname": "fHslider172",
+									"shortname": "Dry_EQ_3_Freq",
+									"address": "/VibeReverb/Dry_EQ/3/Dry_EQ__3_Freq",
+									"index": 2248,
+									"meta": [
+										{ "2": "" },
+										{ "scale": "log" },
+										{ "unit": "Hz" }
+									],
+									"init": 116.04269798705113,
+									"min": 20,
+									"max": 20000,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Dry EQ  3 Gain",
+									"varname": "fHslider173",
+									"shortname": "Dry_EQ_3_Gain",
+									"address": "/VibeReverb/Dry_EQ/3/Dry_EQ__3_Gain",
+									"index": 136,
+									"meta": [
+										{ "3": "" },
+										{ "unit": "dB" }
+									],
+									"init": 0,
+									"min": -24,
+									"max": 24,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Dry EQ  3 Q",
+									"varname": "fHslider174",
+									"shortname": "Dry_EQ_3_Q",
+									"address": "/VibeReverb/Dry_EQ/3/Dry_EQ__3_Q",
+									"index": 720,
+									"meta": [
+										{ "4": "" },
+										{ "scale": "log" }
+									],
+									"init": 0.71,
+									"min": 0.1,
+									"max": 18,
+									"step": 0.01
+								},
+								{
+									"type": "nentry",
+									"label": "Dry EQ  3 Slope",
+									"varname": "fEntry170",
+									"shortname": "Dry_EQ_3_Slope",
+									"address": "/VibeReverb/Dry_EQ/3/Dry_EQ__3_Slope",
+									"index": 128,
+									"meta": [
+										{ "5": "" },
+										{ "style": "menu{'12 dB/oct':0;'24 dB/oct':1;'36 dB/oct':2;'48 dB/oct':3}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 3,
+									"step": 1
+								}
+							]
+						},
+						{
+							"type": "vgroup",
+							"label": "4",
+							"items": [ 
+								{
+									"type": "checkbox",
+									"label": "Dry EQ  4 On",
+									"varname": "fCheckbox177",
+									"shortname": "Dry_EQ_4_On",
+									"address": "/VibeReverb/Dry_EQ/4/Dry_EQ__4_On",
+									"index": 728,
+									"meta": [
+										{ "0": "" }
+									]
+								},
+								{
+									"type": "nentry",
+									"label": "Dry EQ  4 Type",
+									"varname": "fEntry175",
+									"shortname": "Dry_EQ_4_Type",
+									"address": "/VibeReverb/Dry_EQ/4/Dry_EQ__4_Type",
+									"index": 144,
+									"meta": [
+										{ "1": "" },
+										{ "style": "menu{'Bell':0;'Low shelf':1;'High shelf':2;'High-pass':3;'Low-pass':4;'Notch':5;'Band-pass':6;'Tilt':7}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 7,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Dry EQ  4 Freq",
+									"varname": "fHslider178",
+									"shortname": "Dry_EQ_4_Freq",
+									"address": "/VibeReverb/Dry_EQ/4/Dry_EQ__4_Freq",
+									"index": 2256,
+									"meta": [
+										{ "2": "" },
+										{ "scale": "log" },
+										{ "unit": "Hz" }
+									],
+									"init": 197.64995995852246,
+									"min": 20,
+									"max": 20000,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Dry EQ  4 Gain",
+									"varname": "fHslider179",
+									"shortname": "Dry_EQ_4_Gain",
+									"address": "/VibeReverb/Dry_EQ/4/Dry_EQ__4_Gain",
+									"index": 160,
+									"meta": [
+										{ "3": "" },
+										{ "unit": "dB" }
+									],
+									"init": 0,
+									"min": -24,
+									"max": 24,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Dry EQ  4 Q",
+									"varname": "fHslider180",
+									"shortname": "Dry_EQ_4_Q",
+									"address": "/VibeReverb/Dry_EQ/4/Dry_EQ__4_Q",
+									"index": 736,
+									"meta": [
+										{ "4": "" },
+										{ "scale": "log" }
+									],
+									"init": 0.71,
+									"min": 0.1,
+									"max": 18,
+									"step": 0.01
+								},
+								{
+									"type": "nentry",
+									"label": "Dry EQ  4 Slope",
+									"varname": "fEntry176",
+									"shortname": "Dry_EQ_4_Slope",
+									"address": "/VibeReverb/Dry_EQ/4/Dry_EQ__4_Slope",
+									"index": 152,
+									"meta": [
+										{ "5": "" },
+										{ "style": "menu{'12 dB/oct':0;'24 dB/oct':1;'36 dB/oct':2;'48 dB/oct':3}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 3,
+									"step": 1
+								}
+							]
+						},
+						{
+							"type": "vgroup",
+							"label": "5",
+							"items": [ 
+								{
+									"type": "checkbox",
+									"label": "Dry EQ  5 On",
+									"varname": "fCheckbox183",
+									"shortname": "Dry_EQ_5_On",
+									"address": "/VibeReverb/Dry_EQ/5/Dry_EQ__5_On",
+									"index": 744,
+									"meta": [
+										{ "0": "" }
+									]
+								},
+								{
+									"type": "nentry",
+									"label": "Dry EQ  5 Type",
+									"varname": "fEntry181",
+									"shortname": "Dry_EQ_5_Type",
+									"address": "/VibeReverb/Dry_EQ/5/Dry_EQ__5_Type",
+									"index": 168,
+									"meta": [
+										{ "1": "" },
+										{ "style": "menu{'Bell':0;'Low shelf':1;'High shelf':2;'High-pass':3;'Low-pass':4;'Notch':5;'Band-pass':6;'Tilt':7}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 7,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Dry EQ  5 Freq",
+									"varname": "fHslider184",
+									"shortname": "Dry_EQ_5_Freq",
+									"address": "/VibeReverb/Dry_EQ/5/Dry_EQ__5_Freq",
+									"index": 2264,
+									"meta": [
+										{ "2": "" },
+										{ "scale": "log" },
+										{ "unit": "Hz" }
+									],
+									"init": 336.647693902849,
+									"min": 20,
+									"max": 20000,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Dry EQ  5 Gain",
+									"varname": "fHslider185",
+									"shortname": "Dry_EQ_5_Gain",
+									"address": "/VibeReverb/Dry_EQ/5/Dry_EQ__5_Gain",
+									"index": 184,
+									"meta": [
+										{ "3": "" },
+										{ "unit": "dB" }
+									],
+									"init": 0,
+									"min": -24,
+									"max": 24,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Dry EQ  5 Q",
+									"varname": "fHslider186",
+									"shortname": "Dry_EQ_5_Q",
+									"address": "/VibeReverb/Dry_EQ/5/Dry_EQ__5_Q",
+									"index": 752,
+									"meta": [
+										{ "4": "" },
+										{ "scale": "log" }
+									],
+									"init": 0.71,
+									"min": 0.1,
+									"max": 18,
+									"step": 0.01
+								},
+								{
+									"type": "nentry",
+									"label": "Dry EQ  5 Slope",
+									"varname": "fEntry182",
+									"shortname": "Dry_EQ_5_Slope",
+									"address": "/VibeReverb/Dry_EQ/5/Dry_EQ__5_Slope",
+									"index": 176,
+									"meta": [
+										{ "5": "" },
+										{ "style": "menu{'12 dB/oct':0;'24 dB/oct':1;'36 dB/oct':2;'48 dB/oct':3}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 3,
+									"step": 1
+								}
+							]
+						},
+						{
+							"type": "vgroup",
+							"label": "6",
+							"items": [ 
+								{
+									"type": "checkbox",
+									"label": "Dry EQ  6 On",
+									"varname": "fCheckbox189",
+									"shortname": "Dry_EQ_6_On",
+									"address": "/VibeReverb/Dry_EQ/6/Dry_EQ__6_On",
+									"index": 760,
+									"meta": [
+										{ "0": "" }
+									]
+								},
+								{
+									"type": "nentry",
+									"label": "Dry EQ  6 Type",
+									"varname": "fEntry187",
+									"shortname": "Dry_EQ_6_Type",
+									"address": "/VibeReverb/Dry_EQ/6/Dry_EQ__6_Type",
+									"index": 192,
+									"meta": [
+										{ "1": "" },
+										{ "style": "menu{'Bell':0;'Low shelf':1;'High shelf':2;'High-pass':3;'Low-pass':4;'Notch':5;'Band-pass':6;'Tilt':7}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 7,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Dry EQ  6 Freq",
+									"varname": "fHslider190",
+									"shortname": "Dry_EQ_6_Freq",
+									"address": "/VibeReverb/Dry_EQ/6/Dry_EQ__6_Freq",
+									"index": 2272,
+									"meta": [
+										{ "2": "" },
+										{ "scale": "log" },
+										{ "unit": "Hz" }
+									],
+									"init": 573.3958652654892,
+									"min": 20,
+									"max": 20000,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Dry EQ  6 Gain",
+									"varname": "fHslider191",
+									"shortname": "Dry_EQ_6_Gain",
+									"address": "/VibeReverb/Dry_EQ/6/Dry_EQ__6_Gain",
+									"index": 208,
+									"meta": [
+										{ "3": "" },
+										{ "unit": "dB" }
+									],
+									"init": 0,
+									"min": -24,
+									"max": 24,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Dry EQ  6 Q",
+									"varname": "fHslider192",
+									"shortname": "Dry_EQ_6_Q",
+									"address": "/VibeReverb/Dry_EQ/6/Dry_EQ__6_Q",
+									"index": 768,
+									"meta": [
+										{ "4": "" },
+										{ "scale": "log" }
+									],
+									"init": 0.71,
+									"min": 0.1,
+									"max": 18,
+									"step": 0.01
+								},
+								{
+									"type": "nentry",
+									"label": "Dry EQ  6 Slope",
+									"varname": "fEntry188",
+									"shortname": "Dry_EQ_6_Slope",
+									"address": "/VibeReverb/Dry_EQ/6/Dry_EQ__6_Slope",
+									"index": 200,
+									"meta": [
+										{ "5": "" },
+										{ "style": "menu{'12 dB/oct':0;'24 dB/oct':1;'36 dB/oct':2;'48 dB/oct':3}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 3,
+									"step": 1
+								}
+							]
+						},
+						{
+							"type": "vgroup",
+							"label": "7",
+							"items": [ 
+								{
+									"type": "checkbox",
+									"label": "Dry EQ  7 On",
+									"varname": "fCheckbox195",
+									"shortname": "Dry_EQ_7_On",
+									"address": "/VibeReverb/Dry_EQ/7/Dry_EQ__7_On",
+									"index": 776,
+									"meta": [
+										{ "0": "" }
+									]
+								},
+								{
+									"type": "nentry",
+									"label": "Dry EQ  7 Type",
+									"varname": "fEntry193",
+									"shortname": "Dry_EQ_7_Type",
+									"address": "/VibeReverb/Dry_EQ/7/Dry_EQ__7_Type",
+									"index": 216,
+									"meta": [
+										{ "1": "" },
+										{ "style": "menu{'Bell':0;'Low shelf':1;'High shelf':2;'High-pass':3;'Low-pass':4;'Notch':5;'Band-pass':6;'Tilt':7}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 7,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Dry EQ  7 Freq",
+									"varname": "fHslider196",
+									"shortname": "Dry_EQ_7_Freq",
+									"address": "/VibeReverb/Dry_EQ/7/Dry_EQ__7_Freq",
+									"index": 2280,
+									"meta": [
+										{ "2": "" },
+										{ "scale": "log" },
+										{ "unit": "Hz" }
+									],
+									"init": 976.6376667901382,
+									"min": 20,
+									"max": 20000,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Dry EQ  7 Gain",
+									"varname": "fHslider197",
+									"shortname": "Dry_EQ_7_Gain",
+									"address": "/VibeReverb/Dry_EQ/7/Dry_EQ__7_Gain",
+									"index": 232,
+									"meta": [
+										{ "3": "" },
+										{ "unit": "dB" }
+									],
+									"init": 0,
+									"min": -24,
+									"max": 24,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Dry EQ  7 Q",
+									"varname": "fHslider198",
+									"shortname": "Dry_EQ_7_Q",
+									"address": "/VibeReverb/Dry_EQ/7/Dry_EQ__7_Q",
+									"index": 784,
+									"meta": [
+										{ "4": "" },
+										{ "scale": "log" }
+									],
+									"init": 0.71,
+									"min": 0.1,
+									"max": 18,
+									"step": 0.01
+								},
+								{
+									"type": "nentry",
+									"label": "Dry EQ  7 Slope",
+									"varname": "fEntry194",
+									"shortname": "Dry_EQ_7_Slope",
+									"address": "/VibeReverb/Dry_EQ/7/Dry_EQ__7_Slope",
+									"index": 224,
+									"meta": [
+										{ "5": "" },
+										{ "style": "menu{'12 dB/oct':0;'24 dB/oct':1;'36 dB/oct':2;'48 dB/oct':3}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 3,
+									"step": 1
+								}
+							]
+						},
+						{
+							"type": "vgroup",
+							"label": "8",
+							"items": [ 
+								{
+									"type": "checkbox",
+									"label": "Dry EQ  8 On",
+									"varname": "fCheckbox201",
+									"shortname": "Dry_EQ_8_On",
+									"address": "/VibeReverb/Dry_EQ/8/Dry_EQ__8_On",
+									"index": 792,
+									"meta": [
+										{ "0": "" }
+									]
+								},
+								{
+									"type": "nentry",
+									"label": "Dry EQ  8 Type",
+									"varname": "fEntry199",
+									"shortname": "Dry_EQ_8_Type",
+									"address": "/VibeReverb/Dry_EQ/8/Dry_EQ__8_Type",
+									"index": 240,
+									"meta": [
+										{ "1": "" },
+										{ "style": "menu{'Bell':0;'Low shelf':1;'High shelf':2;'High-pass':3;'Low-pass':4;'Notch':5;'Band-pass':6;'Tilt':7}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 7,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Dry EQ  8 Freq",
+									"varname": "fHslider202",
+									"shortname": "Dry_EQ_8_Freq",
+									"address": "/VibeReverb/Dry_EQ/8/Dry_EQ__8_Freq",
+									"index": 2288,
+									"meta": [
+										{ "2": "" },
+										{ "scale": "log" },
+										{ "unit": "Hz" }
+									],
+									"init": 1663.4600805006755,
+									"min": 20,
+									"max": 20000,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Dry EQ  8 Gain",
+									"varname": "fHslider203",
+									"shortname": "Dry_EQ_8_Gain",
+									"address": "/VibeReverb/Dry_EQ/8/Dry_EQ__8_Gain",
+									"index": 256,
+									"meta": [
+										{ "3": "" },
+										{ "unit": "dB" }
+									],
+									"init": 0,
+									"min": -24,
+									"max": 24,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Dry EQ  8 Q",
+									"varname": "fHslider204",
+									"shortname": "Dry_EQ_8_Q",
+									"address": "/VibeReverb/Dry_EQ/8/Dry_EQ__8_Q",
+									"index": 800,
+									"meta": [
+										{ "4": "" },
+										{ "scale": "log" }
+									],
+									"init": 0.71,
+									"min": 0.1,
+									"max": 18,
+									"step": 0.01
+								},
+								{
+									"type": "nentry",
+									"label": "Dry EQ  8 Slope",
+									"varname": "fEntry200",
+									"shortname": "Dry_EQ_8_Slope",
+									"address": "/VibeReverb/Dry_EQ/8/Dry_EQ__8_Slope",
+									"index": 248,
+									"meta": [
+										{ "5": "" },
+										{ "style": "menu{'12 dB/oct':0;'24 dB/oct':1;'36 dB/oct':2;'48 dB/oct':3}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 3,
+									"step": 1
+								}
+							]
+						},
+						{
+							"type": "vgroup",
+							"label": "9",
+							"items": [ 
+								{
+									"type": "checkbox",
+									"label": "Dry EQ  9 On",
+									"varname": "fCheckbox207",
+									"shortname": "Dry_EQ_9_On",
+									"address": "/VibeReverb/Dry_EQ/9/Dry_EQ__9_On",
+									"index": 808,
+									"meta": [
+										{ "0": "" }
+									]
+								},
+								{
+									"type": "nentry",
+									"label": "Dry EQ  9 Type",
+									"varname": "fEntry205",
+									"shortname": "Dry_EQ_9_Type",
+									"address": "/VibeReverb/Dry_EQ/9/Dry_EQ__9_Type",
+									"index": 264,
+									"meta": [
+										{ "1": "" },
+										{ "style": "menu{'Bell':0;'Low shelf':1;'High shelf':2;'High-pass':3;'Low-pass':4;'Notch':5;'Band-pass':6;'Tilt':7}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 7,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Dry EQ  9 Freq",
+									"varname": "fHslider208",
+									"shortname": "Dry_EQ_9_Freq",
+									"address": "/VibeReverb/Dry_EQ/9/Dry_EQ__9_Freq",
+									"index": 2296,
+									"meta": [
+										{ "2": "" },
+										{ "scale": "log" },
+										{ "unit": "Hz" }
+									],
+									"init": 2833.291745252658,
+									"min": 20,
+									"max": 20000,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Dry EQ  9 Gain",
+									"varname": "fHslider209",
+									"shortname": "Dry_EQ_9_Gain",
+									"address": "/VibeReverb/Dry_EQ/9/Dry_EQ__9_Gain",
+									"index": 280,
+									"meta": [
+										{ "3": "" },
+										{ "unit": "dB" }
+									],
+									"init": 0,
+									"min": -24,
+									"max": 24,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Dry EQ  9 Q",
+									"varname": "fHslider210",
+									"shortname": "Dry_EQ_9_Q",
+									"address": "/VibeReverb/Dry_EQ/9/Dry_EQ__9_Q",
+									"index": 816,
+									"meta": [
+										{ "4": "" },
+										{ "scale": "log" }
+									],
+									"init": 0.71,
+									"min": 0.1,
+									"max": 18,
+									"step": 0.01
+								},
+								{
+									"type": "nentry",
+									"label": "Dry EQ  9 Slope",
+									"varname": "fEntry206",
+									"shortname": "Dry_EQ_9_Slope",
+									"address": "/VibeReverb/Dry_EQ/9/Dry_EQ__9_Slope",
+									"index": 272,
+									"meta": [
+										{ "5": "" },
+										{ "style": "menu{'12 dB/oct':0;'24 dB/oct':1;'36 dB/oct':2;'48 dB/oct':3}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 3,
+									"step": 1
+								}
+							]
+						},
+						{
+							"type": "vgroup",
+							"label": "10",
+							"items": [ 
+								{
+									"type": "checkbox",
+									"label": "Dry EQ 10 On",
+									"varname": "fCheckbox213",
+									"shortname": "Dry_EQ_10_On",
+									"address": "/VibeReverb/Dry_EQ/10/Dry_EQ_10_On",
+									"index": 824,
+									"meta": [
+										{ "0": "" }
+									]
+								},
+								{
+									"type": "nentry",
+									"label": "Dry EQ 10 Type",
+									"varname": "fEntry211",
+									"shortname": "Dry_EQ_10_Type",
+									"address": "/VibeReverb/Dry_EQ/10/Dry_EQ_10_Type",
+									"index": 288,
+									"meta": [
+										{ "1": "" },
+										{ "style": "menu{'Bell':0;'Low shelf':1;'High shelf':2;'High-pass':3;'Low-pass':4;'Notch':5;'Band-pass':6;'Tilt':7}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 7,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Dry EQ 10 Freq",
+									"varname": "fHslider214",
+									"shortname": "Dry_EQ_10_Freq",
+									"address": "/VibeReverb/Dry_EQ/10/Dry_EQ_10_Freq",
+									"index": 2304,
+									"meta": [
+										{ "2": "" },
+										{ "scale": "log" },
+										{ "unit": "Hz" }
+									],
+									"init": 4825.809893376393,
+									"min": 20,
+									"max": 20000,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Dry EQ 10 Gain",
+									"varname": "fHslider215",
+									"shortname": "Dry_EQ_10_Gain",
+									"address": "/VibeReverb/Dry_EQ/10/Dry_EQ_10_Gain",
+									"index": 304,
+									"meta": [
+										{ "3": "" },
+										{ "unit": "dB" }
+									],
+									"init": 0,
+									"min": -24,
+									"max": 24,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Dry EQ 10 Q",
+									"varname": "fHslider216",
+									"shortname": "Dry_EQ_10_Q",
+									"address": "/VibeReverb/Dry_EQ/10/Dry_EQ_10_Q",
+									"index": 832,
+									"meta": [
+										{ "4": "" },
+										{ "scale": "log" }
+									],
+									"init": 0.71,
+									"min": 0.1,
+									"max": 18,
+									"step": 0.01
+								},
+								{
+									"type": "nentry",
+									"label": "Dry EQ 10 Slope",
+									"varname": "fEntry212",
+									"shortname": "Dry_EQ_10_Slope",
+									"address": "/VibeReverb/Dry_EQ/10/Dry_EQ_10_Slope",
+									"index": 296,
+									"meta": [
+										{ "5": "" },
+										{ "style": "menu{'12 dB/oct':0;'24 dB/oct':1;'36 dB/oct':2;'48 dB/oct':3}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 3,
+									"step": 1
+								}
+							]
+						},
+						{
+							"type": "vgroup",
+							"label": "11",
+							"items": [ 
+								{
+									"type": "checkbox",
+									"label": "Dry EQ 11 On",
+									"varname": "fCheckbox219",
+									"shortname": "Dry_EQ_11_On",
+									"address": "/VibeReverb/Dry_EQ/11/Dry_EQ_11_On",
+									"index": 840,
+									"meta": [
+										{ "0": "" }
+									]
+								},
+								{
+									"type": "nentry",
+									"label": "Dry EQ 11 Type",
+									"varname": "fEntry217",
+									"shortname": "Dry_EQ_11_Type",
+									"address": "/VibeReverb/Dry_EQ/11/Dry_EQ_11_Type",
+									"index": 312,
+									"meta": [
+										{ "1": "" },
+										{ "style": "menu{'Bell':0;'Low shelf':1;'High shelf':2;'High-pass':3;'Low-pass':4;'Notch':5;'Band-pass':6;'Tilt':7}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 7,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Dry EQ 11 Freq",
+									"varname": "fHslider220",
+									"shortname": "Dry_EQ_11_Freq",
+									"address": "/VibeReverb/Dry_EQ/11/Dry_EQ_11_Freq",
+									"index": 2312,
+									"meta": [
+										{ "2": "" },
+										{ "scale": "log" },
+										{ "unit": "Hz" }
+									],
+									"init": 8219.570457588976,
+									"min": 20,
+									"max": 20000,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Dry EQ 11 Gain",
+									"varname": "fHslider221",
+									"shortname": "Dry_EQ_11_Gain",
+									"address": "/VibeReverb/Dry_EQ/11/Dry_EQ_11_Gain",
+									"index": 328,
+									"meta": [
+										{ "3": "" },
+										{ "unit": "dB" }
+									],
+									"init": 0,
+									"min": -24,
+									"max": 24,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Dry EQ 11 Q",
+									"varname": "fHslider222",
+									"shortname": "Dry_EQ_11_Q",
+									"address": "/VibeReverb/Dry_EQ/11/Dry_EQ_11_Q",
+									"index": 848,
+									"meta": [
+										{ "4": "" },
+										{ "scale": "log" }
+									],
+									"init": 0.71,
+									"min": 0.1,
+									"max": 18,
+									"step": 0.01
+								},
+								{
+									"type": "nentry",
+									"label": "Dry EQ 11 Slope",
+									"varname": "fEntry218",
+									"shortname": "Dry_EQ_11_Slope",
+									"address": "/VibeReverb/Dry_EQ/11/Dry_EQ_11_Slope",
+									"index": 320,
+									"meta": [
+										{ "5": "" },
+										{ "style": "menu{'12 dB/oct':0;'24 dB/oct':1;'36 dB/oct':2;'48 dB/oct':3}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 3,
+									"step": 1
+								}
+							]
+						},
+						{
+							"type": "vgroup",
+							"label": "12",
+							"items": [ 
+								{
+									"type": "checkbox",
+									"label": "Dry EQ 12 On",
+									"varname": "fCheckbox225",
+									"shortname": "Dry_EQ_12_On",
+									"address": "/VibeReverb/Dry_EQ/12/Dry_EQ_12_On",
+									"index": 856,
+									"meta": [
+										{ "0": "" }
+									]
+								},
+								{
+									"type": "nentry",
+									"label": "Dry EQ 12 Type",
+									"varname": "fEntry223",
+									"shortname": "Dry_EQ_12_Type",
+									"address": "/VibeReverb/Dry_EQ/12/Dry_EQ_12_Type",
+									"index": 336,
+									"meta": [
+										{ "1": "" },
+										{ "style": "menu{'Bell':0;'Low shelf':1;'High shelf':2;'High-pass':3;'Low-pass':4;'Notch':5;'Band-pass':6;'Tilt':7}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 7,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Dry EQ 12 Freq",
+									"varname": "fHslider226",
+									"shortname": "Dry_EQ_12_Freq",
+									"address": "/VibeReverb/Dry_EQ/12/Dry_EQ_12_Freq",
+									"index": 2320,
+									"meta": [
+										{ "2": "" },
+										{ "scale": "log" },
+										{ "unit": "Hz" }
+									],
+									"init": 14000,
+									"min": 20,
+									"max": 20000,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Dry EQ 12 Gain",
+									"varname": "fHslider227",
+									"shortname": "Dry_EQ_12_Gain",
+									"address": "/VibeReverb/Dry_EQ/12/Dry_EQ_12_Gain",
+									"index": 352,
+									"meta": [
+										{ "3": "" },
+										{ "unit": "dB" }
+									],
+									"init": 0,
+									"min": -24,
+									"max": 24,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Dry EQ 12 Q",
+									"varname": "fHslider228",
+									"shortname": "Dry_EQ_12_Q",
+									"address": "/VibeReverb/Dry_EQ/12/Dry_EQ_12_Q",
+									"index": 864,
+									"meta": [
+										{ "4": "" },
+										{ "scale": "log" }
+									],
+									"init": 0.71,
+									"min": 0.1,
+									"max": 18,
+									"step": 0.01
+								},
+								{
+									"type": "nentry",
+									"label": "Dry EQ 12 Slope",
+									"varname": "fEntry224",
+									"shortname": "Dry_EQ_12_Slope",
+									"address": "/VibeReverb/Dry_EQ/12/Dry_EQ_12_Slope",
+									"index": 344,
+									"meta": [
+										{ "5": "" },
+										{ "style": "menu{'12 dB/oct':0;'24 dB/oct':1;'36 dB/oct':2;'48 dB/oct':3}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 3,
+									"step": 1
+								}
+							]
+						}
+					]
+				},
+				{
+					"type": "hgroup",
+					"label": "Wet EQ",
+					"meta": [
+						{ "9": "" }
+					],
+					"items": [ 
+						{
+							"type": "vgroup",
+							"label": "1",
+							"items": [ 
+								{
+									"type": "checkbox",
+									"label": "Wet EQ  1 On",
+									"varname": "fCheckbox231",
+									"shortname": "Wet_EQ_1_On",
+									"address": "/VibeReverb/Wet_EQ/1/Wet_EQ__1_On",
+									"index": 880,
+									"meta": [
+										{ "0": "" }
+									]
+								},
+								{
+									"type": "nentry",
+									"label": "Wet EQ  1 Type",
+									"varname": "fEntry229",
+									"shortname": "Wet_EQ_1_Type",
+									"address": "/VibeReverb/Wet_EQ/1/Wet_EQ__1_Type",
+									"index": 376,
+									"meta": [
+										{ "1": "" },
+										{ "style": "menu{'Bell':0;'Low shelf':1;'High shelf':2;'High-pass':3;'Low-pass':4;'Notch':5;'Band-pass':6;'Tilt':7}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 7,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Wet EQ  1 Freq",
+									"varname": "fHslider232",
+									"shortname": "Wet_EQ_1_Freq",
+									"address": "/VibeReverb/Wet_EQ/1/Wet_EQ__1_Freq",
+									"index": 2400,
+									"meta": [
+										{ "2": "" },
+										{ "scale": "log" },
+										{ "unit": "Hz" }
+									],
+									"init": 40,
+									"min": 20,
+									"max": 20000,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Wet EQ  1 Gain",
+									"varname": "fHslider233",
+									"shortname": "Wet_EQ_1_Gain",
+									"address": "/VibeReverb/Wet_EQ/1/Wet_EQ__1_Gain",
+									"index": 392,
+									"meta": [
+										{ "3": "" },
+										{ "unit": "dB" }
+									],
+									"init": 0,
+									"min": -24,
+									"max": 24,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Wet EQ  1 Q",
+									"varname": "fHslider234",
+									"shortname": "Wet_EQ_1_Q",
+									"address": "/VibeReverb/Wet_EQ/1/Wet_EQ__1_Q",
+									"index": 888,
+									"meta": [
+										{ "4": "" },
+										{ "scale": "log" }
+									],
+									"init": 0.71,
+									"min": 0.1,
+									"max": 18,
+									"step": 0.01
+								},
+								{
+									"type": "nentry",
+									"label": "Wet EQ  1 Slope",
+									"varname": "fEntry230",
+									"shortname": "Wet_EQ_1_Slope",
+									"address": "/VibeReverb/Wet_EQ/1/Wet_EQ__1_Slope",
+									"index": 384,
+									"meta": [
+										{ "5": "" },
+										{ "style": "menu{'12 dB/oct':0;'24 dB/oct':1;'36 dB/oct':2;'48 dB/oct':3}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 3,
+									"step": 1
+								}
+							]
+						},
+						{
+							"type": "vgroup",
+							"label": "2",
+							"items": [ 
+								{
+									"type": "checkbox",
+									"label": "Wet EQ  2 On",
+									"varname": "fCheckbox237",
+									"shortname": "Wet_EQ_2_On",
+									"address": "/VibeReverb/Wet_EQ/2/Wet_EQ__2_On",
+									"index": 896,
+									"meta": [
+										{ "0": "" }
+									]
+								},
+								{
+									"type": "nentry",
+									"label": "Wet EQ  2 Type",
+									"varname": "fEntry235",
+									"shortname": "Wet_EQ_2_Type",
+									"address": "/VibeReverb/Wet_EQ/2/Wet_EQ__2_Type",
+									"index": 400,
+									"meta": [
+										{ "1": "" },
+										{ "style": "menu{'Bell':0;'Low shelf':1;'High shelf':2;'High-pass':3;'Low-pass':4;'Notch':5;'Band-pass':6;'Tilt':7}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 7,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Wet EQ  2 Freq",
+									"varname": "fHslider238",
+									"shortname": "Wet_EQ_2_Freq",
+									"address": "/VibeReverb/Wet_EQ/2/Wet_EQ__2_Freq",
+									"index": 2408,
+									"meta": [
+										{ "2": "" },
+										{ "scale": "log" },
+										{ "unit": "Hz" }
+									],
+									"init": 68.13008087094896,
+									"min": 20,
+									"max": 20000,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Wet EQ  2 Gain",
+									"varname": "fHslider239",
+									"shortname": "Wet_EQ_2_Gain",
+									"address": "/VibeReverb/Wet_EQ/2/Wet_EQ__2_Gain",
+									"index": 416,
+									"meta": [
+										{ "3": "" },
+										{ "unit": "dB" }
+									],
+									"init": 0,
+									"min": -24,
+									"max": 24,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Wet EQ  2 Q",
+									"varname": "fHslider240",
+									"shortname": "Wet_EQ_2_Q",
+									"address": "/VibeReverb/Wet_EQ/2/Wet_EQ__2_Q",
+									"index": 904,
+									"meta": [
+										{ "4": "" },
+										{ "scale": "log" }
+									],
+									"init": 0.71,
+									"min": 0.1,
+									"max": 18,
+									"step": 0.01
+								},
+								{
+									"type": "nentry",
+									"label": "Wet EQ  2 Slope",
+									"varname": "fEntry236",
+									"shortname": "Wet_EQ_2_Slope",
+									"address": "/VibeReverb/Wet_EQ/2/Wet_EQ__2_Slope",
+									"index": 408,
+									"meta": [
+										{ "5": "" },
+										{ "style": "menu{'12 dB/oct':0;'24 dB/oct':1;'36 dB/oct':2;'48 dB/oct':3}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 3,
+									"step": 1
+								}
+							]
+						},
+						{
+							"type": "vgroup",
+							"label": "3",
+							"items": [ 
+								{
+									"type": "checkbox",
+									"label": "Wet EQ  3 On",
+									"varname": "fCheckbox243",
+									"shortname": "Wet_EQ_3_On",
+									"address": "/VibeReverb/Wet_EQ/3/Wet_EQ__3_On",
+									"index": 912,
+									"meta": [
+										{ "0": "" }
+									]
+								},
+								{
+									"type": "nentry",
+									"label": "Wet EQ  3 Type",
+									"varname": "fEntry241",
+									"shortname": "Wet_EQ_3_Type",
+									"address": "/VibeReverb/Wet_EQ/3/Wet_EQ__3_Type",
+									"index": 424,
+									"meta": [
+										{ "1": "" },
+										{ "style": "menu{'Bell':0;'Low shelf':1;'High shelf':2;'High-pass':3;'Low-pass':4;'Notch':5;'Band-pass':6;'Tilt':7}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 7,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Wet EQ  3 Freq",
+									"varname": "fHslider244",
+									"shortname": "Wet_EQ_3_Freq",
+									"address": "/VibeReverb/Wet_EQ/3/Wet_EQ__3_Freq",
+									"index": 2416,
+									"meta": [
+										{ "2": "" },
+										{ "scale": "log" },
+										{ "unit": "Hz" }
+									],
+									"init": 116.04269798705113,
+									"min": 20,
+									"max": 20000,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Wet EQ  3 Gain",
+									"varname": "fHslider245",
+									"shortname": "Wet_EQ_3_Gain",
+									"address": "/VibeReverb/Wet_EQ/3/Wet_EQ__3_Gain",
+									"index": 440,
+									"meta": [
+										{ "3": "" },
+										{ "unit": "dB" }
+									],
+									"init": 0,
+									"min": -24,
+									"max": 24,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Wet EQ  3 Q",
+									"varname": "fHslider246",
+									"shortname": "Wet_EQ_3_Q",
+									"address": "/VibeReverb/Wet_EQ/3/Wet_EQ__3_Q",
+									"index": 920,
+									"meta": [
+										{ "4": "" },
+										{ "scale": "log" }
+									],
+									"init": 0.71,
+									"min": 0.1,
+									"max": 18,
+									"step": 0.01
+								},
+								{
+									"type": "nentry",
+									"label": "Wet EQ  3 Slope",
+									"varname": "fEntry242",
+									"shortname": "Wet_EQ_3_Slope",
+									"address": "/VibeReverb/Wet_EQ/3/Wet_EQ__3_Slope",
+									"index": 432,
+									"meta": [
+										{ "5": "" },
+										{ "style": "menu{'12 dB/oct':0;'24 dB/oct':1;'36 dB/oct':2;'48 dB/oct':3}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 3,
+									"step": 1
+								}
+							]
+						},
+						{
+							"type": "vgroup",
+							"label": "4",
+							"items": [ 
+								{
+									"type": "checkbox",
+									"label": "Wet EQ  4 On",
+									"varname": "fCheckbox249",
+									"shortname": "Wet_EQ_4_On",
+									"address": "/VibeReverb/Wet_EQ/4/Wet_EQ__4_On",
+									"index": 928,
+									"meta": [
+										{ "0": "" }
+									]
+								},
+								{
+									"type": "nentry",
+									"label": "Wet EQ  4 Type",
+									"varname": "fEntry247",
+									"shortname": "Wet_EQ_4_Type",
+									"address": "/VibeReverb/Wet_EQ/4/Wet_EQ__4_Type",
+									"index": 448,
+									"meta": [
+										{ "1": "" },
+										{ "style": "menu{'Bell':0;'Low shelf':1;'High shelf':2;'High-pass':3;'Low-pass':4;'Notch':5;'Band-pass':6;'Tilt':7}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 7,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Wet EQ  4 Freq",
+									"varname": "fHslider250",
+									"shortname": "Wet_EQ_4_Freq",
+									"address": "/VibeReverb/Wet_EQ/4/Wet_EQ__4_Freq",
+									"index": 2424,
+									"meta": [
+										{ "2": "" },
+										{ "scale": "log" },
+										{ "unit": "Hz" }
+									],
+									"init": 197.64995995852246,
+									"min": 20,
+									"max": 20000,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Wet EQ  4 Gain",
+									"varname": "fHslider251",
+									"shortname": "Wet_EQ_4_Gain",
+									"address": "/VibeReverb/Wet_EQ/4/Wet_EQ__4_Gain",
+									"index": 464,
+									"meta": [
+										{ "3": "" },
+										{ "unit": "dB" }
+									],
+									"init": 0,
+									"min": -24,
+									"max": 24,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Wet EQ  4 Q",
+									"varname": "fHslider252",
+									"shortname": "Wet_EQ_4_Q",
+									"address": "/VibeReverb/Wet_EQ/4/Wet_EQ__4_Q",
+									"index": 936,
+									"meta": [
+										{ "4": "" },
+										{ "scale": "log" }
+									],
+									"init": 0.71,
+									"min": 0.1,
+									"max": 18,
+									"step": 0.01
+								},
+								{
+									"type": "nentry",
+									"label": "Wet EQ  4 Slope",
+									"varname": "fEntry248",
+									"shortname": "Wet_EQ_4_Slope",
+									"address": "/VibeReverb/Wet_EQ/4/Wet_EQ__4_Slope",
+									"index": 456,
+									"meta": [
+										{ "5": "" },
+										{ "style": "menu{'12 dB/oct':0;'24 dB/oct':1;'36 dB/oct':2;'48 dB/oct':3}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 3,
+									"step": 1
+								}
+							]
+						},
+						{
+							"type": "vgroup",
+							"label": "5",
+							"items": [ 
+								{
+									"type": "checkbox",
+									"label": "Wet EQ  5 On",
+									"varname": "fCheckbox255",
+									"shortname": "Wet_EQ_5_On",
+									"address": "/VibeReverb/Wet_EQ/5/Wet_EQ__5_On",
+									"index": 944,
+									"meta": [
+										{ "0": "" }
+									]
+								},
+								{
+									"type": "nentry",
+									"label": "Wet EQ  5 Type",
+									"varname": "fEntry253",
+									"shortname": "Wet_EQ_5_Type",
+									"address": "/VibeReverb/Wet_EQ/5/Wet_EQ__5_Type",
+									"index": 472,
+									"meta": [
+										{ "1": "" },
+										{ "style": "menu{'Bell':0;'Low shelf':1;'High shelf':2;'High-pass':3;'Low-pass':4;'Notch':5;'Band-pass':6;'Tilt':7}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 7,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Wet EQ  5 Freq",
+									"varname": "fHslider256",
+									"shortname": "Wet_EQ_5_Freq",
+									"address": "/VibeReverb/Wet_EQ/5/Wet_EQ__5_Freq",
+									"index": 2432,
+									"meta": [
+										{ "2": "" },
+										{ "scale": "log" },
+										{ "unit": "Hz" }
+									],
+									"init": 336.647693902849,
+									"min": 20,
+									"max": 20000,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Wet EQ  5 Gain",
+									"varname": "fHslider257",
+									"shortname": "Wet_EQ_5_Gain",
+									"address": "/VibeReverb/Wet_EQ/5/Wet_EQ__5_Gain",
+									"index": 488,
+									"meta": [
+										{ "3": "" },
+										{ "unit": "dB" }
+									],
+									"init": 0,
+									"min": -24,
+									"max": 24,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Wet EQ  5 Q",
+									"varname": "fHslider258",
+									"shortname": "Wet_EQ_5_Q",
+									"address": "/VibeReverb/Wet_EQ/5/Wet_EQ__5_Q",
+									"index": 952,
+									"meta": [
+										{ "4": "" },
+										{ "scale": "log" }
+									],
+									"init": 0.71,
+									"min": 0.1,
+									"max": 18,
+									"step": 0.01
+								},
+								{
+									"type": "nentry",
+									"label": "Wet EQ  5 Slope",
+									"varname": "fEntry254",
+									"shortname": "Wet_EQ_5_Slope",
+									"address": "/VibeReverb/Wet_EQ/5/Wet_EQ__5_Slope",
+									"index": 480,
+									"meta": [
+										{ "5": "" },
+										{ "style": "menu{'12 dB/oct':0;'24 dB/oct':1;'36 dB/oct':2;'48 dB/oct':3}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 3,
+									"step": 1
+								}
+							]
+						},
+						{
+							"type": "vgroup",
+							"label": "6",
+							"items": [ 
+								{
+									"type": "checkbox",
+									"label": "Wet EQ  6 On",
+									"varname": "fCheckbox261",
+									"shortname": "Wet_EQ_6_On",
+									"address": "/VibeReverb/Wet_EQ/6/Wet_EQ__6_On",
+									"index": 960,
+									"meta": [
+										{ "0": "" }
+									]
+								},
+								{
+									"type": "nentry",
+									"label": "Wet EQ  6 Type",
+									"varname": "fEntry259",
+									"shortname": "Wet_EQ_6_Type",
+									"address": "/VibeReverb/Wet_EQ/6/Wet_EQ__6_Type",
+									"index": 496,
+									"meta": [
+										{ "1": "" },
+										{ "style": "menu{'Bell':0;'Low shelf':1;'High shelf':2;'High-pass':3;'Low-pass':4;'Notch':5;'Band-pass':6;'Tilt':7}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 7,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Wet EQ  6 Freq",
+									"varname": "fHslider262",
+									"shortname": "Wet_EQ_6_Freq",
+									"address": "/VibeReverb/Wet_EQ/6/Wet_EQ__6_Freq",
+									"index": 2440,
+									"meta": [
+										{ "2": "" },
+										{ "scale": "log" },
+										{ "unit": "Hz" }
+									],
+									"init": 573.3958652654892,
+									"min": 20,
+									"max": 20000,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Wet EQ  6 Gain",
+									"varname": "fHslider263",
+									"shortname": "Wet_EQ_6_Gain",
+									"address": "/VibeReverb/Wet_EQ/6/Wet_EQ__6_Gain",
+									"index": 512,
+									"meta": [
+										{ "3": "" },
+										{ "unit": "dB" }
+									],
+									"init": 0,
+									"min": -24,
+									"max": 24,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Wet EQ  6 Q",
+									"varname": "fHslider264",
+									"shortname": "Wet_EQ_6_Q",
+									"address": "/VibeReverb/Wet_EQ/6/Wet_EQ__6_Q",
+									"index": 968,
+									"meta": [
+										{ "4": "" },
+										{ "scale": "log" }
+									],
+									"init": 0.71,
+									"min": 0.1,
+									"max": 18,
+									"step": 0.01
+								},
+								{
+									"type": "nentry",
+									"label": "Wet EQ  6 Slope",
+									"varname": "fEntry260",
+									"shortname": "Wet_EQ_6_Slope",
+									"address": "/VibeReverb/Wet_EQ/6/Wet_EQ__6_Slope",
+									"index": 504,
+									"meta": [
+										{ "5": "" },
+										{ "style": "menu{'12 dB/oct':0;'24 dB/oct':1;'36 dB/oct':2;'48 dB/oct':3}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 3,
+									"step": 1
+								}
+							]
+						},
+						{
+							"type": "vgroup",
+							"label": "7",
+							"items": [ 
+								{
+									"type": "checkbox",
+									"label": "Wet EQ  7 On",
+									"varname": "fCheckbox267",
+									"shortname": "Wet_EQ_7_On",
+									"address": "/VibeReverb/Wet_EQ/7/Wet_EQ__7_On",
+									"index": 976,
+									"meta": [
+										{ "0": "" }
+									]
+								},
+								{
+									"type": "nentry",
+									"label": "Wet EQ  7 Type",
+									"varname": "fEntry265",
+									"shortname": "Wet_EQ_7_Type",
+									"address": "/VibeReverb/Wet_EQ/7/Wet_EQ__7_Type",
+									"index": 520,
+									"meta": [
+										{ "1": "" },
+										{ "style": "menu{'Bell':0;'Low shelf':1;'High shelf':2;'High-pass':3;'Low-pass':4;'Notch':5;'Band-pass':6;'Tilt':7}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 7,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Wet EQ  7 Freq",
+									"varname": "fHslider268",
+									"shortname": "Wet_EQ_7_Freq",
+									"address": "/VibeReverb/Wet_EQ/7/Wet_EQ__7_Freq",
+									"index": 2448,
+									"meta": [
+										{ "2": "" },
+										{ "scale": "log" },
+										{ "unit": "Hz" }
+									],
+									"init": 976.6376667901382,
+									"min": 20,
+									"max": 20000,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Wet EQ  7 Gain",
+									"varname": "fHslider269",
+									"shortname": "Wet_EQ_7_Gain",
+									"address": "/VibeReverb/Wet_EQ/7/Wet_EQ__7_Gain",
+									"index": 536,
+									"meta": [
+										{ "3": "" },
+										{ "unit": "dB" }
+									],
+									"init": 0,
+									"min": -24,
+									"max": 24,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Wet EQ  7 Q",
+									"varname": "fHslider270",
+									"shortname": "Wet_EQ_7_Q",
+									"address": "/VibeReverb/Wet_EQ/7/Wet_EQ__7_Q",
+									"index": 984,
+									"meta": [
+										{ "4": "" },
+										{ "scale": "log" }
+									],
+									"init": 0.71,
+									"min": 0.1,
+									"max": 18,
+									"step": 0.01
+								},
+								{
+									"type": "nentry",
+									"label": "Wet EQ  7 Slope",
+									"varname": "fEntry266",
+									"shortname": "Wet_EQ_7_Slope",
+									"address": "/VibeReverb/Wet_EQ/7/Wet_EQ__7_Slope",
+									"index": 528,
+									"meta": [
+										{ "5": "" },
+										{ "style": "menu{'12 dB/oct':0;'24 dB/oct':1;'36 dB/oct':2;'48 dB/oct':3}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 3,
+									"step": 1
+								}
+							]
+						},
+						{
+							"type": "vgroup",
+							"label": "8",
+							"items": [ 
+								{
+									"type": "checkbox",
+									"label": "Wet EQ  8 On",
+									"varname": "fCheckbox273",
+									"shortname": "Wet_EQ_8_On",
+									"address": "/VibeReverb/Wet_EQ/8/Wet_EQ__8_On",
+									"index": 992,
+									"meta": [
+										{ "0": "" }
+									]
+								},
+								{
+									"type": "nentry",
+									"label": "Wet EQ  8 Type",
+									"varname": "fEntry271",
+									"shortname": "Wet_EQ_8_Type",
+									"address": "/VibeReverb/Wet_EQ/8/Wet_EQ__8_Type",
+									"index": 544,
+									"meta": [
+										{ "1": "" },
+										{ "style": "menu{'Bell':0;'Low shelf':1;'High shelf':2;'High-pass':3;'Low-pass':4;'Notch':5;'Band-pass':6;'Tilt':7}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 7,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Wet EQ  8 Freq",
+									"varname": "fHslider274",
+									"shortname": "Wet_EQ_8_Freq",
+									"address": "/VibeReverb/Wet_EQ/8/Wet_EQ__8_Freq",
+									"index": 2456,
+									"meta": [
+										{ "2": "" },
+										{ "scale": "log" },
+										{ "unit": "Hz" }
+									],
+									"init": 1663.4600805006755,
+									"min": 20,
+									"max": 20000,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Wet EQ  8 Gain",
+									"varname": "fHslider275",
+									"shortname": "Wet_EQ_8_Gain",
+									"address": "/VibeReverb/Wet_EQ/8/Wet_EQ__8_Gain",
+									"index": 560,
+									"meta": [
+										{ "3": "" },
+										{ "unit": "dB" }
+									],
+									"init": 0,
+									"min": -24,
+									"max": 24,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Wet EQ  8 Q",
+									"varname": "fHslider276",
+									"shortname": "Wet_EQ_8_Q",
+									"address": "/VibeReverb/Wet_EQ/8/Wet_EQ__8_Q",
+									"index": 1000,
+									"meta": [
+										{ "4": "" },
+										{ "scale": "log" }
+									],
+									"init": 0.71,
+									"min": 0.1,
+									"max": 18,
+									"step": 0.01
+								},
+								{
+									"type": "nentry",
+									"label": "Wet EQ  8 Slope",
+									"varname": "fEntry272",
+									"shortname": "Wet_EQ_8_Slope",
+									"address": "/VibeReverb/Wet_EQ/8/Wet_EQ__8_Slope",
+									"index": 552,
+									"meta": [
+										{ "5": "" },
+										{ "style": "menu{'12 dB/oct':0;'24 dB/oct':1;'36 dB/oct':2;'48 dB/oct':3}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 3,
+									"step": 1
+								}
+							]
+						},
+						{
+							"type": "vgroup",
+							"label": "9",
+							"items": [ 
+								{
+									"type": "checkbox",
+									"label": "Wet EQ  9 On",
+									"varname": "fCheckbox279",
+									"shortname": "Wet_EQ_9_On",
+									"address": "/VibeReverb/Wet_EQ/9/Wet_EQ__9_On",
+									"index": 1008,
+									"meta": [
+										{ "0": "" }
+									]
+								},
+								{
+									"type": "nentry",
+									"label": "Wet EQ  9 Type",
+									"varname": "fEntry277",
+									"shortname": "Wet_EQ_9_Type",
+									"address": "/VibeReverb/Wet_EQ/9/Wet_EQ__9_Type",
+									"index": 568,
+									"meta": [
+										{ "1": "" },
+										{ "style": "menu{'Bell':0;'Low shelf':1;'High shelf':2;'High-pass':3;'Low-pass':4;'Notch':5;'Band-pass':6;'Tilt':7}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 7,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Wet EQ  9 Freq",
+									"varname": "fHslider280",
+									"shortname": "Wet_EQ_9_Freq",
+									"address": "/VibeReverb/Wet_EQ/9/Wet_EQ__9_Freq",
+									"index": 2464,
+									"meta": [
+										{ "2": "" },
+										{ "scale": "log" },
+										{ "unit": "Hz" }
+									],
+									"init": 2833.291745252658,
+									"min": 20,
+									"max": 20000,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Wet EQ  9 Gain",
+									"varname": "fHslider281",
+									"shortname": "Wet_EQ_9_Gain",
+									"address": "/VibeReverb/Wet_EQ/9/Wet_EQ__9_Gain",
+									"index": 584,
+									"meta": [
+										{ "3": "" },
+										{ "unit": "dB" }
+									],
+									"init": 0,
+									"min": -24,
+									"max": 24,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Wet EQ  9 Q",
+									"varname": "fHslider282",
+									"shortname": "Wet_EQ_9_Q",
+									"address": "/VibeReverb/Wet_EQ/9/Wet_EQ__9_Q",
+									"index": 1016,
+									"meta": [
+										{ "4": "" },
+										{ "scale": "log" }
+									],
+									"init": 0.71,
+									"min": 0.1,
+									"max": 18,
+									"step": 0.01
+								},
+								{
+									"type": "nentry",
+									"label": "Wet EQ  9 Slope",
+									"varname": "fEntry278",
+									"shortname": "Wet_EQ_9_Slope",
+									"address": "/VibeReverb/Wet_EQ/9/Wet_EQ__9_Slope",
+									"index": 576,
+									"meta": [
+										{ "5": "" },
+										{ "style": "menu{'12 dB/oct':0;'24 dB/oct':1;'36 dB/oct':2;'48 dB/oct':3}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 3,
+									"step": 1
+								}
+							]
+						},
+						{
+							"type": "vgroup",
+							"label": "10",
+							"items": [ 
+								{
+									"type": "checkbox",
+									"label": "Wet EQ 10 On",
+									"varname": "fCheckbox285",
+									"shortname": "Wet_EQ_10_On",
+									"address": "/VibeReverb/Wet_EQ/10/Wet_EQ_10_On",
+									"index": 1024,
+									"meta": [
+										{ "0": "" }
+									]
+								},
+								{
+									"type": "nentry",
+									"label": "Wet EQ 10 Type",
+									"varname": "fEntry283",
+									"shortname": "Wet_EQ_10_Type",
+									"address": "/VibeReverb/Wet_EQ/10/Wet_EQ_10_Type",
+									"index": 592,
+									"meta": [
+										{ "1": "" },
+										{ "style": "menu{'Bell':0;'Low shelf':1;'High shelf':2;'High-pass':3;'Low-pass':4;'Notch':5;'Band-pass':6;'Tilt':7}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 7,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Wet EQ 10 Freq",
+									"varname": "fHslider286",
+									"shortname": "Wet_EQ_10_Freq",
+									"address": "/VibeReverb/Wet_EQ/10/Wet_EQ_10_Freq",
+									"index": 2472,
+									"meta": [
+										{ "2": "" },
+										{ "scale": "log" },
+										{ "unit": "Hz" }
+									],
+									"init": 4825.809893376393,
+									"min": 20,
+									"max": 20000,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Wet EQ 10 Gain",
+									"varname": "fHslider287",
+									"shortname": "Wet_EQ_10_Gain",
+									"address": "/VibeReverb/Wet_EQ/10/Wet_EQ_10_Gain",
+									"index": 608,
+									"meta": [
+										{ "3": "" },
+										{ "unit": "dB" }
+									],
+									"init": 0,
+									"min": -24,
+									"max": 24,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Wet EQ 10 Q",
+									"varname": "fHslider288",
+									"shortname": "Wet_EQ_10_Q",
+									"address": "/VibeReverb/Wet_EQ/10/Wet_EQ_10_Q",
+									"index": 1032,
+									"meta": [
+										{ "4": "" },
+										{ "scale": "log" }
+									],
+									"init": 0.71,
+									"min": 0.1,
+									"max": 18,
+									"step": 0.01
+								},
+								{
+									"type": "nentry",
+									"label": "Wet EQ 10 Slope",
+									"varname": "fEntry284",
+									"shortname": "Wet_EQ_10_Slope",
+									"address": "/VibeReverb/Wet_EQ/10/Wet_EQ_10_Slope",
+									"index": 600,
+									"meta": [
+										{ "5": "" },
+										{ "style": "menu{'12 dB/oct':0;'24 dB/oct':1;'36 dB/oct':2;'48 dB/oct':3}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 3,
+									"step": 1
+								}
+							]
+						},
+						{
+							"type": "vgroup",
+							"label": "11",
+							"items": [ 
+								{
+									"type": "checkbox",
+									"label": "Wet EQ 11 On",
+									"varname": "fCheckbox291",
+									"shortname": "Wet_EQ_11_On",
+									"address": "/VibeReverb/Wet_EQ/11/Wet_EQ_11_On",
+									"index": 1040,
+									"meta": [
+										{ "0": "" }
+									]
+								},
+								{
+									"type": "nentry",
+									"label": "Wet EQ 11 Type",
+									"varname": "fEntry289",
+									"shortname": "Wet_EQ_11_Type",
+									"address": "/VibeReverb/Wet_EQ/11/Wet_EQ_11_Type",
+									"index": 616,
+									"meta": [
+										{ "1": "" },
+										{ "style": "menu{'Bell':0;'Low shelf':1;'High shelf':2;'High-pass':3;'Low-pass':4;'Notch':5;'Band-pass':6;'Tilt':7}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 7,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Wet EQ 11 Freq",
+									"varname": "fHslider292",
+									"shortname": "Wet_EQ_11_Freq",
+									"address": "/VibeReverb/Wet_EQ/11/Wet_EQ_11_Freq",
+									"index": 2480,
+									"meta": [
+										{ "2": "" },
+										{ "scale": "log" },
+										{ "unit": "Hz" }
+									],
+									"init": 8219.570457588976,
+									"min": 20,
+									"max": 20000,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Wet EQ 11 Gain",
+									"varname": "fHslider293",
+									"shortname": "Wet_EQ_11_Gain",
+									"address": "/VibeReverb/Wet_EQ/11/Wet_EQ_11_Gain",
+									"index": 632,
+									"meta": [
+										{ "3": "" },
+										{ "unit": "dB" }
+									],
+									"init": 0,
+									"min": -24,
+									"max": 24,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Wet EQ 11 Q",
+									"varname": "fHslider294",
+									"shortname": "Wet_EQ_11_Q",
+									"address": "/VibeReverb/Wet_EQ/11/Wet_EQ_11_Q",
+									"index": 1048,
+									"meta": [
+										{ "4": "" },
+										{ "scale": "log" }
+									],
+									"init": 0.71,
+									"min": 0.1,
+									"max": 18,
+									"step": 0.01
+								},
+								{
+									"type": "nentry",
+									"label": "Wet EQ 11 Slope",
+									"varname": "fEntry290",
+									"shortname": "Wet_EQ_11_Slope",
+									"address": "/VibeReverb/Wet_EQ/11/Wet_EQ_11_Slope",
+									"index": 624,
+									"meta": [
+										{ "5": "" },
+										{ "style": "menu{'12 dB/oct':0;'24 dB/oct':1;'36 dB/oct':2;'48 dB/oct':3}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 3,
+									"step": 1
+								}
+							]
+						},
+						{
+							"type": "vgroup",
+							"label": "12",
+							"items": [ 
+								{
+									"type": "checkbox",
+									"label": "Wet EQ 12 On",
+									"varname": "fCheckbox297",
+									"shortname": "Wet_EQ_12_On",
+									"address": "/VibeReverb/Wet_EQ/12/Wet_EQ_12_On",
+									"index": 1056,
+									"meta": [
+										{ "0": "" }
+									]
+								},
+								{
+									"type": "nentry",
+									"label": "Wet EQ 12 Type",
+									"varname": "fEntry295",
+									"shortname": "Wet_EQ_12_Type",
+									"address": "/VibeReverb/Wet_EQ/12/Wet_EQ_12_Type",
+									"index": 640,
+									"meta": [
+										{ "1": "" },
+										{ "style": "menu{'Bell':0;'Low shelf':1;'High shelf':2;'High-pass':3;'Low-pass':4;'Notch':5;'Band-pass':6;'Tilt':7}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 7,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Wet EQ 12 Freq",
+									"varname": "fHslider298",
+									"shortname": "Wet_EQ_12_Freq",
+									"address": "/VibeReverb/Wet_EQ/12/Wet_EQ_12_Freq",
+									"index": 2488,
+									"meta": [
+										{ "2": "" },
+										{ "scale": "log" },
+										{ "unit": "Hz" }
+									],
+									"init": 14000,
+									"min": 20,
+									"max": 20000,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Wet EQ 12 Gain",
+									"varname": "fHslider299",
+									"shortname": "Wet_EQ_12_Gain",
+									"address": "/VibeReverb/Wet_EQ/12/Wet_EQ_12_Gain",
+									"index": 656,
+									"meta": [
+										{ "3": "" },
+										{ "unit": "dB" }
+									],
+									"init": 0,
+									"min": -24,
+									"max": 24,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Wet EQ 12 Q",
+									"varname": "fHslider300",
+									"shortname": "Wet_EQ_12_Q",
+									"address": "/VibeReverb/Wet_EQ/12/Wet_EQ_12_Q",
+									"index": 1064,
+									"meta": [
+										{ "4": "" },
+										{ "scale": "log" }
+									],
+									"init": 0.71,
+									"min": 0.1,
+									"max": 18,
+									"step": 0.01
+								},
+								{
+									"type": "nentry",
+									"label": "Wet EQ 12 Slope",
+									"varname": "fEntry296",
+									"shortname": "Wet_EQ_12_Slope",
+									"address": "/VibeReverb/Wet_EQ/12/Wet_EQ_12_Slope",
+									"index": 648,
+									"meta": [
+										{ "5": "" },
+										{ "style": "menu{'12 dB/oct':0;'24 dB/oct':1;'36 dB/oct':2;'48 dB/oct':3}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 3,
+									"step": 1
+								}
+							]
+						}
+					]
+				}
+			]
+		}
+	]
+}

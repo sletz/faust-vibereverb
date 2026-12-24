@@ -57,4 +57,5 @@ parity: $(REVERBS:%=build/parity/compare_%) $(PROGRAMS:%=build/parity/compare_%)
 	for f in $(REVERBS); do build/parity/compare_$$f -80 -62 -40 || exit 1; done
 	for f in $(PROGRAMS); do build/parity/compare_$$f -78 || exit 1; done
 	for f in $(PAGES); do build/parity/render_$$f build/parity/$$f.f64 && $(NODE) tests/web_parity.mjs $$f build/parity/$$f.f64 || exit 1; done
+	build/parity/render_vibereverb_surround build/parity/vibereverb_7.1.f64 7.1=1 LFE=1 && $(NODE) tests/web_parity.mjs vibereverb_surround build/parity/vibereverb_7.1.f64 7.1=1 LFE=1
 	FAUSTPROBE="$(FAUSTPROBE)" $(NODE) tests/eq_curve.mjs

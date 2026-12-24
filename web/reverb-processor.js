@@ -12,9 +12,9 @@ registerProcessor("vibereverb", class extends AudioWorkletProcessor {
     this.fade = 1;
     this.next = null;
     this.wait = 0;
-    this.peak = [0, 0];
+    this.peak = new Array(8).fill(0);
     this.port.onmessage = ({ data }) => {
-      if (data.reverb) this.next = data.reverb;           // the other format, after a fade
+      if (data.reverb) this.next = data.reverb;           // another format, after a fade: one is computed at a time
       for (const [key, value] of data.set ?? []) { this.controls.set(key, value); this.reverb.set(key, value); }
       for (const [key, value] of data.demo ?? []) this.demo.set(key, value);
     };
@@ -35,8 +35,9 @@ registerProcessor("vibereverb", class extends AudioWorkletProcessor {
     }
     reverb.compute(n);
     const way = this.next ? -STEP : STEP, from = this.fade;
-    for (let c = 0; c < 2; c += 1) {
-      const out = reverb.output(c), to = output[c] ?? output[0];
+    // The channels the program has: 2, or 8 in surround. The others of the output stay silent.
+    for (let c = 0; c < Math.min(output.length, reverb.outputs); c += 1) {
+      const out = reverb.output(c), to = output[c];
       this.fade = from;
       for (let i = 0; i < n; i += 1) {
         this.fade = Math.min(1, Math.max(0, this.fade + way));
@@ -47,7 +48,7 @@ registerProcessor("vibereverb", class extends AudioWorkletProcessor {
     if ((this.wait -= n) <= 0) {
       this.wait += sampleRate / 25;
       this.port.postMessage({ decay: this.decay.map((key) => reverb.get(key)), peak: this.peak });
-      this.peak = [0, 0];
+      this.peak = new Array(8).fill(0);
     }
     return true;
   }

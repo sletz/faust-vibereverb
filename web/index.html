@@ -13,7 +13,7 @@
 <header>
   <h1>Faust VibeReverb <small>version 0.5.0</small></h1>
   <select id="preset" aria-label="Preset"></select>
-  <select id="format" aria-label="Output format"><option value="vibereverb">Stereo</option><option value="vibereverb_binaural">Binaural (headphones)</option></select>
+  <select id="format" aria-label="Output format"><option value="stereo">Stereo</option><option value="5.1">5.1</option><option value="7.1">7.1</option><option value="binaural">Binaural (headphones)</option></select>
   <label class="check"><input type="checkbox" id="bypass"> Bypass</label>
   <canvas id="meter" width="220" height="44" aria-hidden="true"></canvas>
 </header>
@@ -30,7 +30,7 @@
 <section id="levels" aria-label="Levels"></section>
 <footer>
   <p>Drag a knob up or down, double click it for its usual value, click its number to type one. On the plan, drag the source (S), the listener (L) and the end of their arrows.</p>
-  <p>The room is computed, no response was recorded: image sources for the first reflections, then a network of delays tuned to the decay that the walls and the air give in twelve bands. The DSP is <a href="https://faust.grame.fr">Faust</a> compiled to WebAssembly by faust-rs, a port of <a href="https://github.com/pemaceelectro-cmd/VibeReverb">VibeReverb</a> by Pemace Electro (GPL-3.0). <a href="https://github.com/sletz/faust-vibereverb">Source, library and plugin</a> (with 5.1 and 7.1).</p>
+  <p>The room is computed, no response was recorded: image sources for the first reflections, then a network of delays tuned to the decay that the walls and the air give in twelve bands. The DSP is <a href="https://faust.grame.fr">Faust</a> compiled to WebAssembly by faust-rs, a port of <a href="https://github.com/pemaceelectro-cmd/VibeReverb">VibeReverb</a> by Pemace Electro (GPL-3.0). <a href="https://github.com/sletz/faust-vibereverb">Source, library and plugin</a>.</p>
 </footer>
 <script type="module" src="app.js"></script>
 </body>

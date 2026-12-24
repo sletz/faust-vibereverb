@@ -91,8 +91,9 @@ the macOS plugins, and publishes a release for each tag `vX.Y.Z`.
 ## The web page
 
 `make web-serve` serves it on <http://127.0.0.1:8090/web/>; the compiled programs are in the repository. It plays four
-dry sounds, a sound file or the microphone (with headphones) in the room, in stereo or for headphones. The surround formats
-need the plugin.
+dry sounds, a sound file or the microphone (with headphones) in the room, in stereo, in 5.1, in 7.1 or for
+headphones. A surround format is loaded and computed only while it is chosen; it needs an audio output of 6 or 8 channels, and is
+folded down to stereo without one.
 
 ## Checked against the original
 

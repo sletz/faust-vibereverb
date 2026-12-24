@@ -16,7 +16,7 @@ FAUST_ARCH_DIR ?= $(shell $(FAUST) --archdir)
 VIBEREVERB ?= build/vibereverb
 
 PROGRAMS = vibereverb vibereverb_surround vibereverb_binaural
-PAGES = vibereverb vibereverb_binaural
+PAGES = vibereverb vibereverb_surround vibereverb_binaural
 LIBS = dsp/roomreverb.lib dsp/roomtables.lib
 CPP = $(FAUSTRS) -lang cpp -double -i --timeout 0 -A "$(FAUST_ARCH_DIR)" -I "$(FAUST_INC_DIR)" -I dsp -a plugin/faust-class.cpp
 

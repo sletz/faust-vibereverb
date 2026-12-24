@@ -1,4 +1,4 @@
-// The page: the controls of dsp/vibereverb.dsp and dsp/vibereverb_binaural.dsp, by name, in the tabs of the plugin.
+// The page: the controls of dsp/vibereverb.dsp, of its surround and of its binaural programs, by name, in the tabs of the plugin.
 import { controlKey, uiItems } from "./faust-wasm-dsp.js";
 import { decibels } from "./eq-curve.js";
 import { BANDS, EVERY, MATERIALS, SPACES, TONES } from "./presets.js";
@@ -11,14 +11,18 @@ const numbered = (format, n) => format.replace("%", String(n).padStart(2));
 const twelve = (format) => BANDS.map((_, b) => numbered(format, b + 1));
 const shown = (v, unit = "") => (Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2)) + (unit && ` ${unit}`);
 
-// ---- The controls of the two programs
-const load = async (name) => ({
-  json: await (await fetch(`wasm/${name}.json`)).json(),
-  module: await WebAssembly.compile(await (await fetch(`wasm/${name}.wasm`)).arrayBuffer()),
-});
-const names = ["vibereverb", "vibereverb_binaural", "demo"], programs = Object.fromEntries((await Promise.all(names.map(load))).map((p, i) => [names[i], p]));
+// ---- The controls of the three programs. The code of a program is fetched the first time its format is chosen.
+const names = ["vibereverb", "vibereverb_surround", "vibereverb_binaural", "demo"];
+const jsons = Object.fromEntries(await Promise.all(names.map(async (name) => [name, await (await fetch(`wasm/${name}.json`)).json()])));
+const compiled = {};
+const program = (name) => (compiled[name] ??= (async () => {
+  const answer = await fetch(`wasm/${name}.wasm`);
+  if (!answer.ok) throw new Error(`${name}.wasm: ${answer.status}`);
+  return { json: jsons[name], module: await WebAssembly.compile(await answer.arrayBuffer()) };
+})().catch((e) => { delete compiled[name]; throw e; }));
+const formats = { stereo: "vibereverb", "5.1": "vibereverb_surround", "7.1": "vibereverb_surround", binaural: "vibereverb_binaural" };
 const controls = new Map();
-for (const name of names.slice(0, 2)) for (const item of uiItems(programs[name].json.ui)) {
+for (const name of names.slice(0, 3)) for (const item of uiItems(jsons[name].ui)) {
   if (item.type.endsWith("bargraph") || controls.has(item.label)) continue;
   const meta = Object.assign({}, ...(item.meta ?? [])), toggle = item.type === "checkbox";
   const choices = [...(meta.style ?? "").matchAll(/'([^']*)':/g)].map((m) => m[1]);
@@ -297,6 +301,8 @@ const panes = {
   Materials: ["three", surface("Walls"), surface("Ceiling"), surface("Floor")],
   Microphones: ["three", card(heading("Stereo"), grid(choice("Mic array", "Array", (a) => ["Mic spacing", "Mic angle", "Mic pattern"].forEach((n, i) => set(n, arrays[a][i]))), knob("Mic spacing", "Spacing"), knob("Mic angle", "Angle"),
     knob("Mic pattern", "Pattern"), knob("Centre mic forward", "Centre forward"), knob("Centre mic level", "Centre level"))),
+  card(heading("5.1 and 7.1"), grid(knob("Front spacing"), knob("Front centre forward", "Centre forward"), knob("Side spacing"), knob("Rear spacing"), knob("Rear distance"), knob("Rear pattern"), knob("Rear angle"),
+    knob("LFE low-pass"), knob("LFE level"), toggle("LFE"))),
   card(heading("Binaural"), grid(knob("Head radius"), knob("Pinna size"), knob("Pinna amount"), toggle("Pinna echoes", "Pinna"), toggle("No torso echo", "No torso")))],
   "Late field": ["wide", card(new Decay().canvas), card(grid(choice("Decay mode"), choice("RT60 formula", "Formula"), choice("FDN order", "Network"), choice("Matrix"), knob("Decay"), knob("Diffusion"), knob("Line diffusion"),
     knob("Mod rate"), knob("Mod depth"), knob("Matrix mod"), knob("Matrix rate")))],
@@ -322,28 +328,36 @@ $("preset").onchange = ({ target }) => {
 $("bypass").onchange = ({ target }) => set("Bypass", target.checked ? 1 : 0);
 
 // ---- Audio
-let context = null, source = null, starting = null;
+let context = null, source = null, starting = null, channels = 2, playing = "";
 const pressed = (button) => document.querySelectorAll("nav button, nav .button").forEach((b) => { if (b.id !== "audio") b.setAttribute("aria-pressed", String(b === button)); });
 function start() {
   starting ??= (async () => {
     $("status").textContent = "Starting…";
+    playing = formats[$("format").value];
+    const [reverb, demo] = await Promise.all([program(playing), program("demo")]);
     context = new AudioContext({ latencyHint: "playback" });
+    // Loudspeakers for 5.1 or 7.1, in the order left, right, centre, low frequencies, rear pair, side pair; or 2 channels.
+    const most = context.destination.maxChannelCount;
+    channels = most >= 8 ? 8 : most >= 6 ? 6 : 2;
+    if (channels > 2) Object.assign(context.destination, { channelCount: channels, channelInterpretation: "discrete" });
     await context.audioWorklet.addModule("reverb-processor.js");
-    node = new AudioWorkletNode(context, "vibereverb", { outputChannelCount: [2], processorOptions: { reverb: programs[$("format").value], demo: programs.demo } });
+    node = new AudioWorkletNode(context, "vibereverb", { outputChannelCount: [channels], processorOptions: { reverb, demo } });
     node.port.onmessage = ({ data }) => { if (data.decay.some((d, i) => Math.abs(d - decay[i]) > 1e-4)) { decay = data.decay; redraw = true; } peak = data.peak; };
     node.onprocessorerror = () => { $("status").textContent = "The audio has stopped: load the page again"; };
     node.connect(context.destination);
+    chooseFormat();
     send({ set: [...controls.values()].map((c) => [c.key, c.value]) });
     if (!source) sound(0);
     redraw = true;
+    if (formats[$("format").value] !== playing) $("format").onchange(); // chosen while the audio started
   })().catch((e) => { starting = null; $("status").textContent = `No audio: ${e.message}`; throw e; });
   return starting;
 }
 const stopSource = () => { source?.stop?.(); source?.disconnect(); source?.mediaStream?.getTracks().forEach((t) => t.stop()); source = null; };
 function sound(i) { stopSource(); pressed(document.querySelector(`[data-sound="${i}"]`)); send({ demo: [["Sound", i], ["Play", 1]].map(([n, v]) => [demoKey(n), v]) }); }
-const demoKey = (label) => controlKey(uiItems(programs.demo.json.ui).find((i) => i.label === label).address);
+const demoKey = (label) => controlKey(uiItems(jsons.demo.ui).find((i) => i.label === label).address);
 function play(next, button) { stopSource(); send({ demo: [[demoKey("Play"), 0]] }); source = next; source.connect(node); pressed(button); }
-const state = () => { const on = context?.state === "running"; $("audio").textContent = on ? "Stop audio" : "Start audio"; $("audio").classList.toggle("lit", !on); $("status").textContent = on ? `${(context.sampleRate / 1000).toFixed(1)} kHz` : "Audio is off"; };
+const state = () => { const on = context?.state === "running"; $("audio").textContent = on ? "Stop audio" : "Start audio"; $("audio").classList.toggle("lit", !on); $("status").textContent = on ? `${(context.sampleRate / 1000).toFixed(1)} kHz${heard() < speakers() ? `, ${$("format").value} played on ${heard()} channels` : ""}` : "Audio is off"; };
 $("audio").onclick = async () => { if (context?.state === "running") await context.suspend(); else { await start(); await context.resume(); } state(); };
 document.querySelectorAll("[data-sound]").forEach((b) => { b.onclick = async () => { await start(); await context.resume(); state(); sound(Number(b.dataset.sound)); }; });
 $("mic").onclick = async ({ currentTarget }) => {
@@ -360,16 +374,32 @@ $("file").onchange = async ({ target }) => {
   } catch (e) { $("status").textContent = `This file cannot be read: ${e.message}`; }
   target.value = "";
 };
-$("format").onchange = () => send({ reverb: programs[$("format").value] });
+// The channels of the format, and those heard: with fewer outputs, the program itself folds the surround down.
+const speakers = () => ({ "5.1": 6, "7.1": 8 })[$("format").value] ?? 2;
+const heard = () => Math.min(speakers(), channels);
+const chooseFormat = () => { set("7.1", speakers() === 8 ? 1 : 0); set("Output channels", speakers() > 2 ? heard() : 8); };
+$("format").onchange = async () => {
+  const format = $("format").value;
+  chooseFormat();
+  if (!node) return;
+  try {
+    if (!compiled[formats[format]]) $("status").textContent = "Loading…";
+    const next = await program(formats[format]);
+    if ($("format").value !== format) return;             // another one was chosen meanwhile
+    if (formats[format] !== playing) { playing = formats[format]; send({ reverb: next }); }
+    state();
+  } catch (e) { $("status").textContent = `No ${format}: ${e.message}`; }
+};
 
 // ---- Every frame: what has changed goes to the audio thread and to the graphs
-let peak = [0, 0], level = [0, 0];
+let peak = new Array(8).fill(0), level = new Array(8).fill(0);
 (function frame() {
   if (pending.length) { send({ set: pending }); pending = []; }
   if (redraw) { redraw = false; for (const g of graphs) g.render(); }
   const g = $("meter").getContext("2d");
   g.clearRect(0, 0, 220, 44);
   level = level.map((l, c) => Math.max(peak[c], l * 0.93));
-  level.forEach((l, c) => { const db = 20 * Math.log10(Math.max(l, 1e-4)); g.fillStyle = color("line"); g.fillRect(0, 23 * c, 220, 20); g.fillStyle = db > 0 ? "#aa322d" : color("accent"); g.fillRect(0, 23 * c, 220 * clamp((db + 60) / 66, 0, 1), 20); });
+  const bars = heard(), high = (46 - 3 * bars) / bars;
+  level.slice(0, bars).forEach((l, c) => { const db = 20 * Math.log10(Math.max(l, 1e-4)); g.fillStyle = color("line"); g.fillRect(0, (high + 3) * c, 220, high); g.fillStyle = db > 0 ? "#aa322d" : color("accent"); g.fillRect(0, (high + 3) * c, 220 * clamp((db + 60) / 66, 0, 1), high); });
   requestAnimationFrame(frame);
 })();
