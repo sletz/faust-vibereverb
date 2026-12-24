@@ -55,6 +55,7 @@ lib-doc:
 # A render of the whole program takes 3.3 GB to compile: three at a time
 check-robust:
 	for s in extremes jumps reinit long sr precision clicks; do $(PYTHON) -m faustcheck $$s faustcheck.json -j 3 || exit 1; done
+	$(PYTHON) tests/extremes.py
 
 tables:
 	$(PYTHON) scripts/gen_tables.py > dsp/roomtables.lib

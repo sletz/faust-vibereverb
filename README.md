@@ -121,7 +121,8 @@ VibeReverb announces 2.9 %, 5.8 % and 3.9 % for the original, on a machine it do
 
 `make check-robust` runs [faustcheck](https://github.com/grame-cncm/faustcheck) on the whole stereo program and on the
 equalizer: controls at their bounds and jumping between them, second `init`, two minutes at 192 kHz, other sample rates,
-single against double precision.
+single against double precision, clicks. `tests/extremes.py` then feeds the whole program white noise with each control at its
+two bounds, and with all of them at random bounds.
 
 ## Known differences with the original
 
@@ -132,6 +133,15 @@ single against double precision.
 - **A change of type or of slope** of an equalizer band fades the band out, then in.
 - **The presets** set the same controls, but not the state of the original's sessions, which cannot be opened.
 - The interface is new.
+
+## Known limits
+
+- **Twelve bands at opposite extremes can be very loud**, in the original too. The absorption of the walls and the decay times
+  become a few filters by least squares, and nothing bounds their gain. When many bands sit at one end of the spectrum, or
+  neighbouring bands jump between 0 and 1 of absorption, that gain can pass +100 dB. Moving any one control from the default
+  settings to its bounds does not do it. On 240 random settings with every control at a bound, both programs reach comparable
+  levels; the port stayed finite where the original twice gave values that are not numbers.
+- On such settings the two programs may also differ by more than the table above says.
 
 ## Patents
 
