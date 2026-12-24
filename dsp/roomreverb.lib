@@ -231,9 +231,11 @@ linearSystem(n) = si.bus(n * (n + 1)) <: ba.selectbus(n + 1, n, 0), par(i, n - 1
 
 // Gain in power, and level (dB), at f of the section b0, b1, b2, a1, a2.
 _level(f, b0, b1, b2, a1, a2) = 10 * log10(_power(f, b0, b1, b2, a1, a2));
+// A sum of two squares, in sin(w/2)^2: with cos(w) and cos(2 * w), a low frequency leaves a difference of nearly equal numbers,
+// lost in single precision.
 _power(f, b0, b1, b2, a1, a2) = power(b0, b1, b2) / power(1, a1, a2) with {
-  w = 2 * ma.PI * f / ma.SR;
-  power(x, y, z) = _sq(x + y * cos(w) + z * cos(2 * w)) + _sq(y * sin(w) + z * sin(2 * w));
+  s = _sq(sin(ma.PI * f / ma.SR));
+  power(x, y, z) = _sq(x + y + z - 2 * s * (x + z)) + 4 * s * (1 - s) * _sq(x - z);
 };
 
 // The gains (dB) of n sections and a gain of the whole that pass nearest to the targets at p frequencies: least squares.
@@ -270,8 +272,9 @@ _decayPoint(freq) = f with {
 };
 // The highest level (dB) of 12 sections of these gains: there, at the two ends of the spectrum, where a shelf has its gain, and
 // on 96 frequencies from 10 Hz up, where a parabola through each summit and its neighbours finds what stands between them.
+// Each ratio is computed apart: at a low frequency, the product of 12 numerators is under the smallest number of single precision.
 _decayTop(freq, gain) = max(max(gain(0), gain(11)), max(_most(27, \(q).(at(_decayPoint(freq, q)))), _most(96, summit))) with {
-  at(f) = 10 * log10(prod(k, 12, _decaySection(freq, k, gain(k)) : _power(f)));
+  at(f) = 10 * log10(prod(k, 12, _whole(_decaySection(freq, k, gain(k)) : _power(f))));
   grid(q) = _whole(at(10 * (0.049 * ma.SR) ^ (q / 95.0)));
   summit(q) = y + ba.if((y >= y0) & (y >= y2), _sq(y2 - y0) / (8 * max(1e-9, 2 * y - y0 - y2)), 0) with {
     y0 = grid(max(0, q - 1)); y = grid(q); y2 = grid(min(95, q + 1));
