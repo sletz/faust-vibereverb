@@ -1,4 +1,4 @@
-// The three Faust programs (dsp/vibereverb*.dsp) seen from the plugin: their controls, by name, become its parameters.
+// The four Faust programs (dsp/vibereverb*.dsp) seen from the plugin: their controls, by name, become its parameters.
 #pragma once
 #ifndef FAUSTFLOAT
 #define FAUSTFLOAT double
@@ -16,7 +16,9 @@ namespace rooms {
 dsp *new_vibereverb();
 dsp *new_vibereverb_surround();
 dsp *new_vibereverb_binaural();
-inline dsp *make(int kind) { return kind == 0 ? new_vibereverb() : kind == 1 ? new_vibereverb_surround() : new_vibereverb_binaural(); }
+dsp *new_vibereverb_ambisonics();
+constexpr int kinds = 4; // 0: stereo, 1: 5.1 and 7.1, 2: binaural, 3: Ambisonics
+inline dsp *make(int kind) { return kind == 0 ? new_vibereverb() : kind == 1 ? new_vibereverb_surround() : kind == 2 ? new_vibereverb_binaural() : new_vibereverb_ambisonics(); }
 
 struct Control {
     std::string name, group, unit;
@@ -67,11 +69,11 @@ private:
     }
 };
 
-// Every control of the three programs, once: the parameters of the plugin. The plugin sets "7.1" and "Output channels" itself.
+// Every control of the programs, once: the parameters of the plugin. The plugin sets "7.1" and "Output channels" itself.
 inline const std::vector<Control> &parameters() {
     static const std::vector<Control> all = [] {
         std::vector<Control> out;
-        for (int kind = 0; kind < 3; ++kind) {
+        for (int kind = 0; kind < kinds; ++kind) {
             const std::unique_ptr<dsp> program(make(kind));
             Controls controls;
             program->buildUserInterface(&controls);

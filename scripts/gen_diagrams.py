@@ -123,7 +123,7 @@ def model():
 
     d.band(836, 124, 4, 'Outputs', 'at each sample')
     d.box(34, 872, 240, 74, 'Direct sound', 'the image of order 0,', 'first output of dryAndWet')
-    d.box(330, 872, 416, 74, 'From the capsules to the outputs', 'array of microphones, tree of 5 or 7, or the shadow of a head', 'k:format, width')
+    d.box(330, 872, 416, 74, 'From the capsules to the outputs', 'array of microphones, tree of 5 or 7, head; none in Ambisonics', 'k:format, width')
     d.box(792, 872, 182, 74, 'dryAndWet', 'direct sound, reverb', key=True)
     d.arrow((274, 909), (330, 909))
     d.arrow((746, 909), (792, 909))
@@ -145,13 +145,13 @@ def model():
 
 def library():
     d = Drawing(560, 'The functions and the files of roomreverb.lib',
-                'vibereverb.dsp is the program of the plugin and of the page: it calls reverb, equalizer, lowChannel and foldDown. The surround and binaural '
-                'programs are vibereverb.dsp with another format. reverb calls the functions of acoustics, the solver of the filters and the matrices of the network.')
+                'vibereverb.dsp is the program of the plugin and of the page: it calls reverb, equalizer, lowChannel and foldDown. The surround, binaural and '
+                'Ambisonic programs are vibereverb.dsp with another format. reverb calls the functions of acoustics, the solver of the filters and the matrices of the network.')
     d.band(10, 168, 1, 'Programs')
-    d.box(34, 42, 940, 48, 'Plugin and web page', 'f:plugin/ (three formats), web/ (stereo and binaural)')
+    d.box(34, 42, 940, 48, 'Plugin and web page', 'f:plugin/ (every format), web/ (all but Ambisonics)')
     d.box(34, 116, 270, 48, 'vibereverb_surround.dsp', 'FORMAT = 1')
     d.box(369, 116, 270, 48, 'vibereverb.dsp', 'the controls and the whole chain', key=True)
-    d.box(704, 116, 270, 48, 'vibereverb_binaural.dsp', 'FORMAT = 2')
+    d.box(704, 116, 270, 48, 'vibereverb_binaural, _ambisonics', 'FORMAT = 2, FORMAT = 3')
     for x in (169, 504, 839):
         d.arrow((x, 90), (x, 116))
     d.arrow((304, 140), (369, 140))
@@ -160,7 +160,7 @@ def library():
     d.box(34, 236, 270, 54, 'reverb', 'an environment: one field per parameter', key=True)
     d.box(369, 236, 270, 54, 'equalizer', 'equalizerBand, one after the other')
     d.box(704, 236, 125, 54, 'lowChannel')
-    d.box(849, 236, 125, 54, 'foldDown')
+    d.box(849, 236, 125, 54, 'Fold-down', 'f:foldDown, …')
     d.arrow((440, 164), (440, 192), (169, 192), (169, 236))
     d.arrow((504, 164), (504, 236))
     d.arrow((570, 164), (570, 192), (911, 192), (911, 236))
@@ -168,7 +168,7 @@ def library():
     d.dot(766, 192)
     d.band(328, 98, 3, 'Blocks')
     d.box(34, 360, 270, 54, 'Acoustics', 'f:soundSpeed, airAbsorption, decayTime')
-    d.box(369, 360, 270, 54, 'Filter design', 'f:linearSystem')
+    d.box(369, 360, 270, 54, 'Filter design, Ambisonics', 'f:linearSystem, ambisonicGains')
     d.box(704, 360, 270, 54, 'Network', 'f:householder, hadamardMatrix …')
     d.arrow((169, 290), (169, 360))
     d.arrow((169, 316), (839, 316), (839, 360))

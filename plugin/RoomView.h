@@ -537,10 +537,10 @@ public:
         for (int o = 0; o < n; ++o) {
             const float seen = plug.peaks[o].exchange(0);
             level[o] = std::max(seen, level[o] * .88f);
-            const float db = 20 * std::log10(std::max(level[o], 1e-4f)), h = 34.f / n, y = 9 + o * h, w = 110;
+            const float db = 20 * std::log10(std::max(level[o], 1e-4f)), h = 34.f / n, y = 9 + o * h, w = 110, gap = n > 8 ? .3f : 1.5f;
             const float x = mRECT.R - margin - w;
-            g.FillRect(line, {x, y, x + w, y + h - 1.5f});
-            g.FillRect(db > 0 ? IColor(255, 170, 50, 45) : accent, {x, y, x + w * std::clamp((db + 60) / 66, 0.f, 1.f), y + h - 1.5f});
+            g.FillRect(line, {x, y, x + w, y + h - gap});
+            g.FillRect(db > 0 ? IColor(255, 170, 50, 45) : accent, {x, y, x + w * std::clamp((db + 60) / 66, 0.f, 1.f), y + h - gap});
         }
         for (int t = 0; t < 5; ++t) {
             const IRECT r = tab(t);

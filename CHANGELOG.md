@@ -1,5 +1,10 @@
 # Changes
 
+## Unreleased
+
+- **Ambisonics**, a format that VibeReverb does not have: orders 1 to 4 (4, 9, 16 or 25 channels, AmbiX), in the VST3 and the CLAP,
+  by the number of channels of the track. The library has `ambisonicGains` and `ambisonicFold`.
+
 ## 0.5.0
 
 First release: the Faust port of [VibeReverb](https://github.com/pemaceelectro-cmd/VibeReverb) 1.6.0.

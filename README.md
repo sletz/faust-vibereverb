@@ -23,7 +23,7 @@ GPL-3.0). All the signal processing is Faust, the design of the filters included
 | | |
 | --- | --- |
 | [`dsp/roomreverb.lib`](dsp/roomreverb.lib) | the library, prefix `rr`: the reverb, its acoustics, its matrices, an equalizer, a fold-down |
-| `dsp/vibereverb.dsp` | the whole program in stereo; `vibereverb_surround.dsp` (5.1 and 7.1) and `vibereverb_binaural.dsp` are the same with another format |
+| `dsp/vibereverb.dsp` | the whole program in stereo; `vibereverb_surround.dsp` (5.1 and 7.1), `vibereverb_binaural.dsp` and `vibereverb_ambisonics.dsp` are the same with another format |
 | `dsp/demo.dsp` | the dry sounds of the web page: a drum, a marimba, a voice, a click |
 | [`presets/spaces.json`](presets/spaces.json) | the ten spaces of VibeReverb, each in three tones |
 | [`plugin/`](plugin) | the iPlug2 plugin: standalone, VST3, CLAP, Audio Unit |
@@ -32,7 +32,8 @@ GPL-3.0). All the signal processing is Faust, the design of the filters included
 The first reflections are image sources up to the second order, in a shoebox or in a plan of up to 16 walls that can hide
 them, filtered by the materials and the air. Sparse echoes carry what the walls scatter. The late field is a feedback delay
 network of 4 to 32 lines, whose filters give in twelve bands the time that the volume, the materials and the air of the
-room set. Seven arrays of microphones, a surround tree or the two ears of a head listen.
+room set. Seven arrays of microphones, a surround tree or the two ears of a head listen; or the sound of every direction is kept, in
+Ambisonics.
 
 ## The library
 
@@ -75,8 +76,26 @@ open the application.
 - **Late field**: the reverberation time by frequency, from the room, by hand, or the one trimmed by the other.
 - **Equalizers**: one on the dry sound, one on the reverb. Double click to add or remove a band, wheel for its Q, right click
   for its type.
-- **Output format**, next to the presets: stereo, 5.1, 7.1 or binaural. The VST3 and the CLAP have surround outputs; the Audio
-  Unit and the application play the surround formats folded down to stereo.
+- **Output format**, next to the presets: stereo, 5.1, 7.1, binaural or Ambisonics. The VST3 and the CLAP have surround outputs; the
+  Audio Unit and the application play the surround formats folded down to stereo.
+
+### Ambisonics
+
+The format that VibeReverb does not have: the channels describe the sound that reaches the listener from every direction, and a
+decoder after the plugin makes from them the sound of your loudspeakers, or of headphones. Choose *Ambisonics*, and give the
+track the number of channels of the order you want:
+
+| Channels of the track | 4 | 9 | 16 | 25 | 2 |
+| --- | :---: | :---: | :---: | :---: | :---: |
+| Order | 1 | 2 | 3 | 4 | an XY pair, to listen without a decoder |
+
+- **Convention**: AmbiX (ACN order, SN3D norm), that of the VST3 format and of most decoders.
+- **The direct sound and each reflection** are encoded in their direction, height included, by `ho.encoder3D` of the Faust
+  libraries. **The late field** comes from everywhere alike: its channels are independent sounds, with the power that a diffuse
+  field has in each.
+- **The input** is stereo, or mono. When the plugin is bypassed, or with the raw input as dry signal, its two channels are
+  placed at 30 degrees on each side of the front.
+- The microphones and *Width* have no effect: turn or widen the sound in the decoder, or turn the listener.
 
 To build it, with `faust-rs`, the headers of `faust`, CMake and a C++20 compiler:
 
@@ -95,7 +114,9 @@ dry sounds, a sound file or the microphone (with headphones) in the room, in ste
 headphones. A surround format is loaded and computed only while it is chosen; it needs an audio output of 6 or 8 channels, and is
 folded down to stereo without one.
 
-## Checked against the original
+## Checked
+
+### Against the original
 
 `make parity` compiles VibeReverb from its own sources, gives both the same controls and the same sound, and subtracts the
 results. Each figure is the level of the worst difference, against that of the original.
@@ -112,11 +133,14 @@ The WebAssembly programs differ from the C++ of the plugin by less than -230 dB.
 
 Time taken on one core of an Apple M5 at 48 kHz, 16 lines, once the design is at rest:
 
-| | Stereo | 7.1 | Binaural |
-| --- | ---: | ---: | ---: |
-| Plugin | 8 % | 20 % | 9 % |
-| Plugin, while a control moves | 12 % | 31 % | 14 % |
-| Web page | 17 % | 37 % | 30 % |
+| | Stereo | 7.1 | Binaural | Ambisonics |
+| --- | ---: | ---: | ---: | ---: |
+| Plugin | 8 % | 20 % | 9 % | 10 % |
+| Plugin, while a control moves | 12 % | 31 % | 14 % | 17 % |
+| Web page | 17 % | 37 % | 30 % | - |
+
+Ambisonics costs the same at every order: the order 4 is computed, and the channels asked for are kept. An image source has one
+delay there, whatever the number of channels, against one for each microphone in the other formats.
 
 VibeReverb announces 2.9 %, 5.8 % and 3.9 % for the original, on a machine it does not name.
 
@@ -124,6 +148,19 @@ VibeReverb announces 2.9 %, 5.8 % and 3.9 % for the original, on a machine it do
 equalizer: controls at their bounds and jumping between them, second `init`, two minutes at 192 kHz, other sample rates,
 single against double precision, clicks. Then `tests/extremes.py` feeds the whole program white noise with each control at its
 two bounds and with all of them at random bounds, and the two tests of [Corrected here](#corrected-here) run.
+
+### Ambisonics, against the theory
+
+The original has nothing to compare this format with. `make ambisonics` compares it with the spherical harmonics, computed apart, and
+with the stereo format of the port:
+
+| | Settings | Worst difference |
+| --- | ---: | ---: |
+| Gains of `ambisonicGains`, order 4, against the harmonics | 3 directions | 5 x 10^-16 |
+| Gains of the direct sound of a source around the listener | 4 places | 2 x 10^-14 |
+| Direct sound and reflections: two cardioids of the order 1 against the XY pair of the stereo format | 4 rooms | -250 dB |
+| Late field: power of each degree against that of a diffuse field | 4 rooms | 0.2 dB |
+| Late field: highest correlation of two channels among 25 (0: independent) | 4 rooms | 0.08 |
 
 ## Known differences with the original
 
@@ -166,7 +203,7 @@ hundreds of dB. **Three corrections**, in `dsp/roomreverb.lib`:
 
 Two tests watch over it, on random settings with every control at a bound. `tests/loop_gain.cpp` computes the response of the
 32 filters of the loop on 4000 frequencies: **none passes 0 dB** on 1600 settings, at 44.1, 48, 96 and 192 kHz. `tests/stability.cpp`
-listens to the reverb on 180 settings in each of the three formats: **its level stays sane and it dies away**.
+listens to the reverb on 180 settings in each format: **its level stays sane and it dies away**.
 
 ## Patents
 
@@ -174,6 +211,10 @@ The original's [docs/PATENTS.md](https://github.com/pemaceelectro-cmd/VibeReverb
 method comes from and the patents its author knows of. It is not legal advice, and it leaves points open: among them, an active
 US patent (10,559,295) close to the *Size* control. The port uses the same methods; read that file before you distribute
 or sell something made with this code.
+
+The Ambisonic format is an addition of the port. The same file names "directional / spatial FDNs coupled to Ambisonics" among the
+areas its author left out, because their patents had not been checked. They have not been checked here either. The late field of the port has
+no direction: its channels are independent sounds of the same network.
 
 ## License
 

@@ -15,5 +15,7 @@ equalizer_test = no.noise : rr.equalizer(3, 1, \(b).(1), \(b).(b), \(b).(200 * 4
 equalizerBand_test = no.noise : rr.equalizerBand(1, 1, 4, 1000, 0, 0.7, 3);
 lowChannel_test = no.noise : rr.lowChannel(1, 120, 1);
 foldDown_test = par(i, 8, os.osc(100 * (i + 1))) : rr.foldDown(1, 2);
+ambisonicGains_test = rr.ambisonicGains(3, 0.6, 0.64, 0.48);
+ambisonicFold_test = par(c, 9, os.osc(100 * (c + 1))) : rr.ambisonicFold(2, 2);
 materialAbsorption_test = rr.materialAbsorption(5, 1000);
 reverb_test = no.noise, no.noise : rr.reverb[roomWidth = 8; roomLength = 11; roomHeight = 4; sourceX = 4; sourceY = 2; listenerX = 4; listenerY = 7; maxRate = 48000;].dryAndWet;

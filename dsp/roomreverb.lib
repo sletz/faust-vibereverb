@@ -8,7 +8,7 @@
 //
 // * **the direct sound and the first reflections**: image sources up to the second order, in a
 //   shoebox or in any plan of 3 to 16 walls, heard by the capsules of a stereo array, of a
-//   surround tree, or by the two ears of a head;
+//   surround tree, by the two ears of a head, or in every direction at once (Ambisonics);
 // * **the early diffuse field**: sparse echoes that carry what the walls scatter and the
 //   reflections of higher orders;
 // * **the late field**: a feedback delay network of 4 to 32 lines, whose filters give in twelve
@@ -24,7 +24,7 @@
 // * [Acoustics](#acoustics): speed of sound, absorption of the air, reverberation time.
 // * [Filter design](#filter-design): a linear system, solved in the signal domain.
 // * [Network](#network): the matrices of the feedback delay network.
-// * [Around the reverb](#around-the-reverb): equalizer, low frequencies channel, fold-down.
+// * [Around the reverb](#around-the-reverb): equalizer, low frequencies channel, fold-down, Ambisonics.
 // * [The reverb](#the-reverb)
 //
 // | To | Use |
@@ -34,6 +34,7 @@
 // | build a feedback delay network of your own | `householder`, `nestedHouseholder`, `hadamardMatrix` |
 // | compute the gains of a filter while the program runs | `linearSystem` |
 // | shape a sound, cheaply, with many bands at rest | `equalizer` |
+// | place a sound in an Ambisonic one | `ambisonicGains` |
 //
 // #### Structure of the reverb
 //
@@ -70,6 +71,7 @@ it = library("interpolators.lib");
 os = library("oscillators.lib");
 aa = library("aanl.lib");
 mm = library("maxmsp.lib");
+ho = library("hoa.lib");
 _tables = library("roomtables.lib");
 
 //****************************** Internal: helpers ******************************
@@ -601,6 +603,68 @@ foldDown(sevenOne, channels) = \(l, r, c, low, bl, br, sl, sr).(front(l, c, back
   pair(l, r) = ba.if(channels < 2, g * (l + r), l), r;
 };
 
+//----------------------`(rr.)ambisonicGains`-------------------------------------------
+// The gains of a sound in the channels of an Ambisonic sound of order `N`, in the AmbiX convention:
+// ACN order, SN3D norm. The channels of the lower orders come first.
+//
+// The harmonics are those of `ho.encoder3D`. `hoa.lib` inverted the channels of odd degree before
+// its version 1.6; this function finds out and gives the same gains with both.
+//
+// #### Usage
+//
+// ```
+// ambisonicGains(N, ahead, leftward, upward) : si.bus((N+1)^2)
+// ```
+//
+// Where:
+//
+// * `N`: order, known at compile time
+// * `ahead`, `leftward`, `upward`: direction of the sound, a vector of length 1
+//
+// #### Test
+//
+// ```
+// rr = library("roomreverb.lib");
+// ambisonicGains_test = rr.ambisonicGains(3, 0.6, 0.64, 0.48);
+// ```
+//--------------------------------------------------------------------------------------
+declare ambisonicGains author "Grame";
+declare ambisonicGains license "GPL-3.0-only";
+ambisonicGains(N, x, y, z) = ho.encoder3D(N, 1, atan2(y, x), asin(aa.clip(-1, 1, z))) : par(c, (N + 1) * (N + 1), *(facing ^ int(sqrt(c)))) with {
+  facing = ho.encoder3D(1, 1, 0, 0) : !, !, !, _; // the gain of a sound from the front in the channel 3: 1, or -1
+};
+//----------------------`(rr.)ambisonicFold`--------------------------------------------
+// Keeps the channels of an Ambisonic sound that make a whole order: 25 for the order 4, 16 for the
+// order 3, 9 for the order 2, 4 for the order 1. With fewer than 4 channels, two cardioids at 45
+// degrees on each side of the front give a stereo sound, as an XY pair of microphones would.
+//
+// #### Usage
+//
+// ```
+// si.bus((N+1)^2) : ambisonicFold(N, channels) : si.bus((N+1)^2)
+// ```
+//
+// Where:
+//
+// * `N`: order, 1 at least, known at compile time
+// * `channels`: number of channels that are heard
+//
+// #### Test
+//
+// ```
+// rr = library("roomreverb.lib");
+// os = library("oscillators.lib");
+// ambisonicFold_test = par(c, 9, os.osc(100 * (c + 1))) : rr.ambisonicFold(2, 2);
+// ```
+//--------------------------------------------------------------------------------------
+declare ambisonicFold author "Grame";
+declare ambisonicFold license "GPL-3.0-only";
+ambisonicFold(N, channels) = par(c, C, *((channels >= _sq(int(sqrt(c)) + 1)) | ((c < 4) & (channels < 4)))) : (first, par(c, C - 4, _)) with {
+  C = (N + 1) * (N + 1);
+  first(w, y, z, x) = ba.if(two, 0.5 * w + sqrt(0.125) * (x + y), w), ba.if(two, 0.5 * w + sqrt(0.125) * (x - y), y), z * (1 - two), x * (1 - two);
+  two = channels < 4;
+};
+
 //=============================== The reverb =========================================
 // The whole, one environment.
 //====================================================================================
@@ -676,13 +740,19 @@ _scattered(from, offset, rate, scattering, decay, energy, out0, out1, t) = (t >=
 //
 // `dryAndWet` takes a left and a right sound, and gives the direct sound as the microphones hear it,
 // then the reverb. `O` is the number of channels of each: 2, or 8 in the surround format (left, right,
-// centre, low frequencies, rear pair, side pair; the low frequencies are silent, see `lowChannel`).
+// centre, low frequencies, rear pair, side pair; the low frequencies are silent, see `lowChannel`), or
+// `(ambisonicOrder + 1)^2` in Ambisonics (AmbiX: ACN order, SN3D norm).
 // `parts` separates the three parts: direct sound, early reflections, late field.
 // `decayTimeOf(b)` is the reverberation time (s) of the band `b`, from 0 to 11.
 //
+// In Ambisonics the channels describe the sound that comes to the listener from every direction, and a
+// decoder makes from them the sound of any set of loudspeakers, or of headphones that follow the
+// head. The direct sound and each reflection are encoded in their direction; the late field comes from
+// everywhere alike. The fields of the microphones and `width` have no effect.
+//
 // | Field | Value |
 // | --- | --- |
-// | `format` | 0 stereo, 1 surround, 2 binaural; known at compile time |
+// | `format`, `ambisonicOrder` | 0 stereo, 1 surround, 2 binaural, 3 Ambisonics of this order (1 to 4); known at compile time |
 // | `shape` | plan of the room: 0 shoebox, 1 polygon, 2 basilica, 3 Latin cross, 4 rotunda |
 // | `roomWidth`, `roomLength`, `roomHeight` | m; every plan is within this width and this length |
 // | `size` | factor of the three dimensions and of the positions |
@@ -756,8 +826,8 @@ reverb = environment {
   listenerX = 10; listenerY = 18; listenerZ = 1.2; listenerAngle = 0;
   // Microphones
   micArray = 2; micSpacing = 17; micAngle = 110; micPattern = 0.5; centreForward = 150; centreLevel = -3;
-  // Output format, fixed when the program is compiled: 0 stereo, 1 surround, 2 binaural
-  format = 0;
+  // Output format, fixed when the program is compiled: 0 stereo, 1 surround, 2 binaural, 3 Ambisonics
+  format = 0; ambisonicOrder = 3;
   sevenOne = 1; frontSpacing = 200; frontForward = 150; sideSpacing = 320; rearSpacing = 240; rearDistance = 300; rearPattern = 0.5; rearAngle = 150;
   headRadius = 8.75; torso = 1; pinna = 0; pinnaSize = 100; pinnaAmount = 50;
   // Decay
@@ -782,10 +852,12 @@ reverb = environment {
   formatControls(0) = micArray, micSpacing, micAngle, micPattern, centreForward, centreLevel;
   formatControls(1) = sevenOne, frontSpacing, frontForward, sideSpacing, rearSpacing, rearDistance, rearPattern, rearAngle;
   formatControls(2) = headRadius, torso, pinna, pinnaSize, pinnaAmount;
+  formatControls(3) = 0;
   fingerprint = controls : par(i, outputs(controls), *(sin(i + 1))) :> _;
 
   //---- Microphones: M capsules (two for each ear), L independent late sounds, O outputs ----
-  M = ba.take(format + 1, (3, 7, 4)); L = ba.take(format + 1, (3, 7, 2)); O = ba.take(format + 1, (2, 8, 2));
+  M = ba.take(format + 1, (3, 7, 4, 1)); L = ba.take(format + 1, (3, 7, 2, C)); O = ba.take(format + 1, (2, 8, 2, C));
+  C = (ambisonicOrder + 1) * (ambisonicOrder + 1); mixes = 16 * (1 + (C > 16)); // Ambisonics: channels, independent sounds
   midSide = micArray == 6; decca = micArray == 5;
 
   //---- Clock ----
@@ -879,7 +951,7 @@ reverb = environment {
     beam = 1 - 0.5 * sm(directivity) / 100;
     yaw = sm(listenerAngle);
     left = _heading(yaw - 90); front = _heading(yaw);
-    live = liveOf(format); liveOf(0, k) = (k < 2) | decca; liveOf(1, k) = (k < 5) | sevenOne; liveOf(2, k) = 1;
+    live = liveOf(format); liveOf(0, k) = (k < 2) | decca; liveOf(1, k) = (k < 5) | sevenOne; liveOf(2, k) = 1; liveOf(3, k) = 1;
     capsule = capsuleOf(format); axis = axisOf(format); pattern = patternOf(format); mixed = mixOf(format);
     radius = 0.01 * aa.clip(5, 15, sm(headRadius));
     beside(x, y) = \(i).(listener(i) + 0.01 * x * left(i) + 0.01 * y * front(i));
@@ -893,6 +965,7 @@ reverb = environment {
     axisOf(1, 3, i) = _heading(yaw - sm(rearAngle), i); axisOf(1, 4, i) = _heading(yaw + sm(rearAngle), i); axisOf(1, 5, i) = left(i); axisOf(1, 6, i) = _heading(yaw + 90, i); axisOf(1, k, i) = front(i);
     patternOf(1, k) = ba.take(1 + (k > 2), (1, sm(rearPattern)));
     capsuleOf(2, k) = listener; axisOf(2, k, i) = _heading(yaw + ba.take(1 + (k > 1), (-100, 100)), i); patternOf(2, k) = 1;
+    capsuleOf(3, k) = listener; axisOf(3, k, i) = front(i); patternOf(3, k) = 1;
     // normalized propagation: the nearest path and the loudest output of the direct sound
     keep = sm(spatialization) / 100;
     c = soundSpeed(sm(temperature));
@@ -901,10 +974,10 @@ reverb = environment {
     nearest = par(s, 2, par(k, M, ba.if(live(k), max(0.05, away(s, k) + _earPath(isEar, radius, facingIt(s, k))), 1e9))) : ba.parallelMin(2 * M);
     level(s, k) = live(k) * abs(_heardFrom(kind(k), pattern(k), facingIt(s, k))) / away(s, k);
     loudest = par(s, 2, par(o, loud, sum(k, M, mixed(o, k) * level(s, k)))) : ba.parallelMax(2 * loud) : max(0.01 / nearest);
-    loud = ba.take(format + 1, (2, 7, 2));
+    loud = ba.take(format + 1, (2, 7, 2, 1));
     centreGain = ba.db2linear(sm(centreLevel)) * decca;
     mixOf(0, 0, k) = ba.take(k + 1, (1, midSide, centreGain)); mixOf(0, 1, k) = ba.take(k + 1, (midSide, 1, centreGain));
-    mixOf(1, o, k) = o == k; mixOf(2, o, k) = k == 2 * o;
+    mixOf(1, o, k) = o == k; mixOf(2, o, k) = k == 2 * o; mixOf(3, o, k) = 1;
     common = (1 - keep) * nearest;
     gain = loudest ^ (keep - 1);
     specular = sqrt(1 - min(0.99, sm(scattering) / 100));
@@ -1004,7 +1077,7 @@ reverb = environment {
   allSlots = 2 * slots;
   slot = position - 1;
   theImages = (from(1, allSlots), theRoom, slot, par(f, 5, pairOf(int(corner2 * (slot >= slots) + max(0, slot % slots - 48)), f))) : ondemand(_named(6 + rooms, \(l).(result(_nth(l, rooms), \(f).(_nth(l, rooms + 1 + f)), l)))) with {
-    result(n, pair, l) = par(k, M, tap(k)), par(j, 8, mean(j)), median, sounding, nearImages(isEar) with {
+    result(n, pair, l) = par(k, M, tap(k)), par(j, 8, mean(j)), median, sounding, more(format) with {
       s = n >= slots; i = int(n % slots);
       group = ba.if(i < 48, int(i / 16), ba.if(i < 88, 3, 4)); // 0, 1, 2: one wall, 3: two walls, 4: none
       up = ((i >= 16) & (i < 32)) | (i == 89); down = ((i >= 32) & (i < 48)) | (i == 90); // the floor or the ceiling alone
@@ -1062,9 +1135,13 @@ reverb = environment {
           put(r) = min(old(r), max(heard, old(r - 1)));
         }));
       };
+      // Ambisonics: the gain of the image in each channel, from its direction
+      more(3) = ambisonicGains(ambisonicOrder, ahead, leftward, from(0, 2) / away(0)) with {
+        ahead = sum(a, 2, axisAt(l, 0, a) * from(0, a)) / away(0);
+        leftward = (axisAt(l, 0, 1) * from(0, 0) - axisAt(l, 0, 0) * from(0, 1)) / away(0);
+      };
       // the 6 nearest images of order 1 of each source, for the echoes of the ears: distance, position, facing, class
-      nearImages(0) = 0;
-      nearImages(1) = par(b, 2, (insert(b) ~ si.bus(42))) with {
+      more(2) = par(b, 2, (insert(b) ~ si.bus(42))) with {
         reach(b) = ba.if((s == b) & (order == 1) & valid, far, 1e9);
         new(b, f) = ba.take(f + 1, (reach(b), place(0), place(1), place(2), way(0), way(1), j));
         insert(b) = _named(42, \(y).(par(r, 6, par(f, 7, put(b, y, r, f)))));
@@ -1072,10 +1149,11 @@ reverb = environment {
         put(b, y, 0, f) = ba.if(reach(b) < old(y, 0, 0), new(b, f), old(y, 0, f));
         put(b, y, r, f) = ba.if(reach(b) < old(y, r, 0), ba.if(reach(b) < old(y, r - 1, 0), old(y, r - 1, f), new(b, f)), old(y, r, f));
       };
+      more(f) = 0;
     };
   };
   wallTop(l) = _nth(l, 2);
-  perSlot = 5 * M + 10 + max(1, 84 * isEar);
+  perSlot = 5 * M + 10 + ba.take(format + 1, (1, 1, 84, C));
   nearImage(i) = theImages : ba.selector(5 * M + 10 + i, perSlot);
   tapOf(k, f) = theImages : ba.selector(5 * k + f, perSlot);
   meanOf(c) = theImages : ba.selector(5 * M + c, perSlot);
@@ -1149,7 +1227,9 @@ reverb = environment {
   lateAt(i) = theLate : ba.selector(i, 11);
   // Lengths (ms) of the all-pass filters before and after the network.
   inTime(0, i) = ba.take(i + 1, (3.1, 4.7, 7.3, 11.3)); inTime(1, i) = ba.take(i + 1, (3.7, 5.3, 8.1, 12.1));
-  outTime(k, i) = ba.take(2 * k + i + 1, (1.7, 4.3, 2.3, 5.1, 2.9, 3.7, 1.9, 4.9, 2.6, 4.1, 3.3, 5.5, 2.1, 3.9));
+  outTime(k, i) = ba.take(2 * k + i + 1, (1.7, 4.3, 2.3, 5.1, 2.9, 3.7, 1.9, 4.9, 2.6, 4.1, 3.3, 5.5, 2.1, 3.9,
+    1.8, 5.3, 2.5, 4.7, 3.1, 4.55, 2.2, 5.7, 2.8, 4.4, 3.5, 5.2, 2.0, 4.6, 2.7, 5.4, 3.0, 4.2,
+    1.6, 5.0, 2.4, 5.6, 3.2, 4.8, 1.5, 4.0, 2.55, 5.8, 3.4, 5.9, 2.05, 5.05, 2.95, 4.35, 3.6, 6.1)); // from the eighth pair: Ambisonics only
 
   //---- Part 4: the filters ----
   wallsAt = allSlots + 2; decayAt = wallsAt + 8; linesAt = decayAt + 1; fieldAt = linesAt + 34; echoesAt = fieldAt + 21;
@@ -1242,6 +1322,9 @@ reverb = environment {
   heard = (\(x).(ba.if(running & (position > written), aa.clip(0, 1, x + (2 * turn - 1) / (frame - written - 2)), ba.if(1 - 1', 1, x)))) ~ _;
   tapCoef(b, n, k, f) = stored(allSlots, ba.if(from(1, allSlots) & (turn == b), position - 1, allSlots), tapOf(k, f), n);
 
+  // Ambisonics: the gain of the image n in the channel c.
+  channelCoef(b, n, c) = stored(allSlots, ba.if(from(1, allSlots) & (turn == b), position - 1, allSlots), (theImages : ba.selector(5 * M + 10 + c, perSlot)), n);
+
   groupSounds(b, s, g) = stored(2 * groups, ba.if(from(1, allSlots) & (turn == b), groups * (slot >= slots) + groupOf(slot % slots), 2 * groups), (theImages : ba.selector(5 * M + 9, perSlot)), groups * s + g) > 0;
 
   //---- Audio ----
@@ -1254,16 +1337,28 @@ reverb = environment {
   // heard: both sets during a fade, or one. Capsules go in two bundles: those that are always there, and the others.
   classSound(j, l, r) = (set(0, 1 - heard), set(1, heard)) :> par(k, M, _whole) with {
     set(b, w) = par(q, 2, (par(s, 2, par(g, groups, one(groupClass(g) == j, b, s, g, q, w))) :> si.bus(inBundle(q)))) : par(k, M, *(w));
-    groupClass(g) = ba.take(max(0, g - 21) + 1, (ba.take(min(5, int(g / 4)) + 1, (0, 4, 5, 3, 3, 3)), 7, 1, 2, 6, 6));
     one(0, b, s, g, q, w) = par(c, inBundle(q), 0);
     one(1, b, s, g, q, w) = ((w > 0) & groupSounds(b, s, g) & bundleUsed(q), par(c, inBundle(q), sum(i, inGroup(g), heardTap(b, slots * s + slotOf(g, i), firstOf(q) + c, ba.take(s + 1, (l, r)))))) : ondemand(si.bus(inBundle(q))) : par(c, inBundle(q), *(groupSounds(b, s, g)));
   };
+  groupClass(g) = ba.take(max(0, g - 21) + 1, (ba.take(min(5, int(g / 4)) + 1, (0, 4, 5, 3, 3, 3)), 7, 1, 2, 6, 6));
   firstOf(q) = q * inBundle(0); inBundle(0) = ba.take(format + 1, (2, 5, 2)); inBundle(1) = M - inBundle(0);
   bundleUsed(0) = 1; bundleUsed(1) = ba.take(format + 1, (decca, sevenOne, 1));
   // A filter for each capsule in use.
   filtered(j) = par(q, 2, (((bundleUsed(q), par(f, 36, wallCoef(j, f)), si.bus(inBundle(q))) : ondemand(_named(36, \(l).(par(c, inBundle(q), wallFilter(\(f).(_nth(l, f)))))))) : par(c, inBundle(q), *(bundleUsed(q)))));
-  early(l, r) = par(j, 7, ((classSound(j, l, r), echoed(isEar & (j < 3), j, l, r)) :> filtered(j))) :> si.bus(M);
-  direct(l, r) = (classSound(7, l, r), echoed(isEar, 7, l, r)) :> filtered(7);
+  early = earlyOf(format == 3); direct = directOf(format == 3);
+  earlyOf(0, l, r) = par(j, 7, ((classSound(j, l, r), echoed(isEar & (j < 3), j, l, r)) :> filtered(j))) :> si.bus(M);
+  directOf(0, l, r) = (classSound(7, l, r), echoed(isEar, 7, l, r)) :> filtered(7);
+  // Ambisonics: an image has one delay, whatever the channel. The filters of the walls then come first, one for each class and each
+  // source instead of one for each class and each channel, and the cost hardly depends on the order.
+  earlyOf(1, l, r) = par(j, 7, sphereSound(j, l, r)) :> si.bus(C);
+  directOf(1, l, r) = sphereSound(7, l, r);
+  sphereSound(j, l, r) = (set(0, 1 - heard), set(1, heard)) :> par(c, C, _whole) with {
+    filteredBy(x) = x : wallFilter(\(f).(wallCoef(j, f)));
+    set(b, w) = par(s, 2, par(g, groups, one(groupClass(g) == j, b, s, g, w))) :> par(c, C, *(w));
+    one(0, b, s, g, w) = par(c, C, 0);
+    one(1, b, s, g, w) = ((w > 0) & groupSounds(b, s, g), par(c, C, sum(i, inGroup(g), channelCoef(b, at(i), c) * heardTap(b, at(i), 0, filteredBy(ba.take(s + 1, (l, r)))))))
+      : ondemand(si.bus(C)) : par(c, C, *(groupSounds(b, s, g))) with { at(i) = slots * s + slotOf(g, i); };
+  };
   // The echoes in the parts of the ears, for the class j (the class of an echo changes with the room).
   echoCoef(b, n, f) = stored(echoes, ba.if(from(echoesAt, echoes) & (turn == b), position - echoesAt, echoes), theEchoes : ba.selector(f, 7), n);
   echoed(0, j, l, r) = par(k, M, 0);
@@ -1294,7 +1389,12 @@ reverb = environment {
   diffuser(s) = seq(i, 4, allpass(inTime(s, i), 0.75 * soft(diffusion / 100)));
 
   // The early diffuse field, on L outputs: 534 taps, on the sources in turn, in 8 groups with the signs of a Hadamard matrix.
-  scattered(l, r) = par(g, 8, group(g)) <: par(k, L, (par(g, 8, *(walsh(k, g))) :> _)) with {
+  scattered(l, r) = scatteredOf(format == 3) with {
+    scatteredOf(0) = par(g, 8, group(g)) <: par(k, L, (par(g, 8, *(walsh(k, g))) :> _));
+    // Ambisonics: smaller groups, 16 or 32
+    scatteredOf(1) = par(g, 8, par(h, shares, share(g, h))) : _hadamard(mixes) : par(k, mixes, keep(k < C));
+    shares = mixes / 8;
+    share(g, h) = sum(i, int((_tables.members(g) + shares - 1 - h) / shares), tap(_nth(_tables.member(g), shares * i + h)));
     line(0) = l : colour(33); line(1) = r : colour(33);
     group(g) = sum(i, _tables.members(g), tap(_nth(_tables.member(g), i)));
     tap(i) = line(i % 2) : de.delay(int(1.6 * maxRate) + 1, int(_tables.time(i) * ma.SR + 0.5)) : *(scatterGain(i));
@@ -1356,11 +1456,15 @@ reverb = environment {
     kind(0, n) = householder(n); kind(1, n) = nestedHouseholder(n); kind(2, n) = hadamardMatrix(n);
   };
   // L sums of the lines with different signs: left, right, then independent ones.
-  gathered = si.bus(lines) <: par(k, L, (par(i, lines, *(sign(k, i))) :> *(1 / sqrt(count / 2)))) with {
+  gathered = gatheredOf(format == 3) with {
+    gatheredOf(0) = si.bus(lines) <: par(k, L, (par(i, lines, *(sign(k, i))) :> *(1 / sqrt(count / 2))));
+    // Ambisonics: the rows of a Hadamard matrix of 16 or 32
+    gatheredOf(1) = si.bus(lines) :> _hadamard(mixes) : par(k, mixes, keep(k < C)) : par(k, C, *(1 / sqrt(count)));
     sign(0, i) = (i % 2 == 0) * (1 - 2 * (int(i / 2) % 2)); sign(1, i) = (i % 2 == 1) * (1 - 2 * (int(i / 2) % 2));
     sign(2, i) = sqrt(0.5) * (1 - 2 * (int(i / 4) % 2));
     sign(k, i) = sqrt(0.5) * walsh(ba.take(k - 2, (1, 5, 6, 7)), i);
   };
+  keep(0) = !; keep(1) = _;
   // Row k of a Hadamard matrix of 8 (+1 or -1).
   walsh(k, i) = 1 - 2 * ((bit(0) + bit(1) + bit(2)) % 2) with { bit(b) = (int(k / 2 ^ b) % 2) * (int(i / 2 ^ b) % 2); };
 
@@ -1368,8 +1472,12 @@ reverb = environment {
   late(l, r) = (waiting(l) : entry(0)), (waiting(r) : entry(1)) : (\(a, b).(network(a, b) : gathered)) : par(k, L, *(orderFade * soft(lateAt(2)))) with {
     entry(s) = colour(32) : diffuser(s);
   };
-  tail(l, r) = (late(l, r), scattered(l, r) :> par(k, L, seq(i, 2, allpass(outTime(k, i), 0.5)))) : par(k, L, split) : ro.interleave(2, L)
-    : (si.bus(L), si.bus(L)) : (spreadOver(0), spreadOver(1)) :> si.bus(L) with {
+  tail(l, r) = tailOf(format == 3) with {
+    sounds = late(l, r), scattered(l, r) :> par(k, L, seq(i, 2, allpass(outTime(k, i), 0.5)));
+    // Ambisonics: the channels of a diffuse field are independent, and those of the degree d have a power of 1 / (2 * d + 1).
+    tailOf(1) = sounds : par(k, L, *(1 / sqrt(2 * int(sqrt(k)) + 1)));
+    tailOf(0) = sounds : par(k, L, split) : ro.interleave(2, L)
+      : (si.bus(L), si.bus(L)) : (spreadOver(0), spreadOver(1)) :> si.bus(L);
     split = _ <: low, (_, low : -) with { low = (\(y, x).(y + (1 - exp(0 - 2 * ma.PI * crossover / ma.SR)) * (x - y))) ~ _; };
     spreadOver(high) = si.bus(L) <: par(a, L, (par(b, L, *(soft(mixture(high, a, b)))) :> _));
   };
@@ -1384,10 +1492,11 @@ reverb = environment {
   // Ears: the low part of the sound goes round the head, the high part is in its shadow.
   toOutputsOf(2) = par(ear, 2, shadowed) with { shadowed(low, high) = high + ((low - high) : around); around = (\(y, x).(y + turn * (x - y))) ~ _; turn = 1 - exp(0 - soft(2 * soundOf0 / radius0) / ma.SR); };
   soundOf0 = theRoom : ba.selector(o1 + 4, rooms); radius0 = theRoom : ba.selector(49 + 7 * M, rooms) : max(0.05);
+  toOutputsOf(3) = si.bus(C);
   lateToOutputs = lateToOutputsOf(format);
   lateToOutputsOf(2) = _, _; lateToOutputsOf(f) = toOutputs;
   widen = widenOf(format) with {
-    widenOf(1) = pair, _, _, pair, pair; widenOf(f) = pair;
+    widenOf(1) = pair, _, _, pair, pair; widenOf(3) = si.bus(C); widenOf(f) = pair;
     pair(l, r) = m + s, m - s with { m = 0.5 * (l + r); s = 0.5 * (l - r) * soft(width / 100); };
   };
 

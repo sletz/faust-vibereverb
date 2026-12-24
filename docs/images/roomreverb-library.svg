@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" font-family="Helvetica, Arial, sans-serif" role="img" aria-labelledby="title desc">
   <title id="title">The functions and the files of roomreverb.lib</title>
-  <desc id="desc">vibereverb.dsp is the program of the plugin and of the page: it calls reverb, equalizer, lowChannel and foldDown. The surround and binaural programs are vibereverb.dsp with another format. reverb calls the functions of acoustics, the solver of the filters and the matrices of the network.</desc>
+  <desc id="desc">vibereverb.dsp is the program of the plugin and of the page: it calls reverb, equalizer, lowChannel and foldDown. The surround, binaural and Ambisonic programs are vibereverb.dsp with another format. reverb calls the functions of acoustics, the solver of the filters and the matrices of the network.</desc>
   <style>
     text { fill: #24292f; font-size: 13px }
     .bt { font-size: 16px; font-weight: bold }
@@ -28,7 +28,7 @@
   <text x="34" y="34" class="bt" text-anchor="start">Programs</text>
   <rect x="34" y="42" width="940" height="48" rx="7" class="box"/>
   <text x="504.0" y="62.5" class="t" text-anchor="middle">Plugin and web page</text>
-  <text x="504.0" y="80.5" class="f" text-anchor="middle">plugin/ (three formats), web/ (stereo and binaural)</text>
+  <text x="504.0" y="80.5" class="f" text-anchor="middle">plugin/ (every format), web/ (all but Ambisonics)</text>
   <rect x="34" y="116" width="270" height="48" rx="7" class="box"/>
   <text x="169.0" y="136.5" class="t" text-anchor="middle">vibereverb_surround.dsp</text>
   <text x="169.0" y="154.5" class="d" text-anchor="middle">FORMAT = 1</text>
@@ -36,8 +36,8 @@
   <text x="504.0" y="136.5" class="t" text-anchor="middle">vibereverb.dsp</text>
   <text x="504.0" y="154.5" class="d" text-anchor="middle">the controls and the whole chain</text>
   <rect x="704" y="116" width="270" height="48" rx="7" class="box"/>
-  <text x="839.0" y="136.5" class="t" text-anchor="middle">vibereverb_binaural.dsp</text>
-  <text x="839.0" y="154.5" class="d" text-anchor="middle">FORMAT = 2</text>
+  <text x="839.0" y="136.5" class="t" text-anchor="middle">vibereverb_binaural, _ambisonics</text>
+  <text x="839.0" y="154.5" class="d" text-anchor="middle">FORMAT = 2, FORMAT = 3</text>
   <path d="M169 90 L169 116" class="s" marker-end="url(#s)"/>
   <path d="M504 90 L504 116" class="s" marker-end="url(#s)"/>
   <path d="M839 90 L839 116" class="s" marker-end="url(#s)"/>
@@ -53,7 +53,8 @@
   <rect x="704" y="236" width="125" height="54" rx="7" class="box"/>
   <text x="766.5" y="268.0" class="t" text-anchor="middle">lowChannel</text>
   <rect x="849" y="236" width="125" height="54" rx="7" class="box"/>
-  <text x="911.5" y="268.0" class="t" text-anchor="middle">foldDown</text>
+  <text x="911.5" y="259.5" class="t" text-anchor="middle">Fold-down</text>
+  <text x="911.5" y="277.5" class="f" text-anchor="middle">foldDown, …</text>
   <path d="M440 164 L440 192 L169 192 L169 236" class="s" marker-end="url(#s)"/>
   <path d="M504 164 L504 236" class="s" marker-end="url(#s)"/>
   <path d="M570 164 L570 192 L911 192 L911 236" class="s" marker-end="url(#s)"/>
@@ -64,8 +65,8 @@
   <text x="169.0" y="383.5" class="t" text-anchor="middle">Acoustics</text>
   <text x="169.0" y="401.5" class="f" text-anchor="middle">soundSpeed, airAbsorption, decayTime</text>
   <rect x="369" y="360" width="270" height="54" rx="7" class="box"/>
-  <text x="504.0" y="383.5" class="t" text-anchor="middle">Filter design</text>
-  <text x="504.0" y="401.5" class="f" text-anchor="middle">linearSystem</text>
+  <text x="504.0" y="383.5" class="t" text-anchor="middle">Filter design, Ambisonics</text>
+  <text x="504.0" y="401.5" class="f" text-anchor="middle">linearSystem, ambisonicGains</text>
   <rect x="704" y="360" width="270" height="54" rx="7" class="box"/>
   <text x="839.0" y="383.5" class="t" text-anchor="middle">Network</text>
   <text x="839.0" y="401.5" class="f" text-anchor="middle">householder, hadamardMatrix …</text>

@@ -8,9 +8,27 @@
 
 using rooms::numbered;
 
+#ifdef VST3_API
+// The arrangement of each number of channels. Those of a whole Ambisonic order are in the AmbiX convention: ACN order, SN3D norm.
+uint64_t GetAPIBusTypeForChannelIOConfig(int, iplug::ERoute dir, int bus, const iplug::IOConfig *config, WDL_TypedBuf<uint64_t> *) {
+    namespace arrangement = Steinberg::Vst::SpeakerArr;
+    switch (config->GetBusInfo(dir, bus)->NChans()) {
+        case 1: return arrangement::kMono;
+        case 2: return arrangement::kStereo;
+        case 4: return arrangement::kAmbi1stOrderACN;
+        case 6: return arrangement::k51;
+        case 8: return arrangement::k71CineSideFill;
+        case 9: return arrangement::kAmbi2cdOrderACN;
+        case 16: return arrangement::kAmbi3rdOrderACN;
+        case 25: return arrangement::kAmbi4thOrderACN;
+        default: return arrangement::kEmpty;
+    }
+}
+#endif
+
 FaustVibeReverb::FaustVibeReverb(const InstanceInfo &info)
     : iplug::Plugin(info, MakeConfig(kFirstControl + int(rooms::parameters().size()), 1)) {
-    GetParam(kFormat)->InitEnum("Output format", kStereo, {"Stereo", "5.1", "7.1", "Binaural"}, IParam::kFlagCannotAutomate);
+    GetParam(kFormat)->InitEnum("Output format", kStereo, {"Stereo", "5.1", "7.1", "Binaural", "Ambisonics"}, IParam::kFlagCannotAutomate);
     for (std::size_t i = 0; i < rooms::parameters().size(); ++i) {
         const auto &c = rooms::parameters()[i];
         IParam *p = GetParam(kFirstControl + int(i));
@@ -151,7 +169,7 @@ void FaustVibeReverb::ProcessBlock(sample **in, sample **out, int frames) {
         if (!playing) return;
         for (const auto &[index, zone] : playing->links) *zone = value(index + kFirstControl);
         if (playing->sevenOne) *playing->sevenOne = value(kFormat) == kSevenOne;
-        if (playing->channels) *playing->channels = std::min(nOut, 8);
+        if (playing->channels) *playing->channels = std::min(nOut, playing->kind == 3 ? 25 : 8);
         if (playing->monoSource && nIn == 1) *playing->monoSource = 1;
         if (playing->bypass && wide) *playing->bypass = 0;
     };

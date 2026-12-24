@@ -11,11 +11,15 @@
 #define BUNDLE_NAME "FaustVibeReverb"
 #define BUNDLE_MFR "Grame"
 #define BUNDLE_DOMAIN "fr"
-// Surround where the host says which channels it wants; the standalone application and the Audio Unit are stereo.
+// Surround and Ambisonics (4, 9, 16 or 25 channels) where the host says which channels it wants; the standalone application and
+// the Audio Unit are stereo.
 #if defined(APP_API) || defined(AU_API)
 #define PLUG_CHANNEL_IO "1-2 2-2"
 #else
-#define PLUG_CHANNEL_IO "1-2 2-2 1-6 2-6 1-8 2-8 6-6 8-8"
+#define PLUG_CHANNEL_IO "1-2 2-2 1-6 2-6 1-8 2-8 6-6 8-8 1-4 2-4 1-9 2-9 1-16 2-16 1-25 2-25"
+#endif
+#ifdef VST3_API
+#define CUSTOM_BUSTYPE_FUNC // that of iPlug2 stops at 16 channels: see FaustVibeReverb.cpp
 #endif
 #define SHARED_RESOURCES_SUBPATH "FaustVibeReverb"
 #define PLUG_LATENCY 0

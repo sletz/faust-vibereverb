@@ -51,12 +51,18 @@ endforeach()
 configure_file("${TEMPLATE}/IPlugEffect.ico" "${RESOURCES}/FaustVibeReverb.ico" COPYONLY)
 configure_file("${TEMPLATE}/fonts/Roboto-Regular.ttf" "${RESOURCES}/fonts/Roboto-Regular.ttf" COPYONLY)
 
-if(NOT EXISTS "${ROOT}/generated/vibereverb_binaural_dsp.h" OR NOT EXISTS "${ROOT}/generated/Presets.h")
+if(NOT EXISTS "${ROOT}/generated/vibereverb_ambisonics_dsp.h" OR NOT EXISTS "${ROOT}/generated/Presets.h")
   message(FATAL_ERROR "generated/ is not complete: run `make cpp`")
 endif()
-add_library(rooms_dsp STATIC "${ROOT}/generated/vibereverb.cpp" "${ROOT}/generated/vibereverb_surround.cpp" "${ROOT}/generated/vibereverb_binaural.cpp")
+add_library(rooms_dsp STATIC "${ROOT}/generated/vibereverb.cpp" "${ROOT}/generated/vibereverb_surround.cpp" "${ROOT}/generated/vibereverb_binaural.cpp"
+  "${ROOT}/generated/vibereverb_ambisonics.cpp")
 target_compile_features(rooms_dsp PUBLIC cxx_std_20)
 set_target_properties(rooms_dsp PROPERTIES POSITION_INDEPENDENT_CODE ON)
+if(APPLE)
+  # On Apple silicon the SLP vectorizer of clang slows this program: without it, at rest, it takes 10 % of a core (M5) instead of
+  # 17 %. The three others gain nothing.
+  set_source_files_properties("${ROOT}/generated/vibereverb_ambisonics.cpp" PROPERTIES COMPILE_OPTIONS "-Xarch_arm64;-fno-slp-vectorize")
+endif()
 target_include_directories(rooms_dsp PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" "${ROOT}/generated" ${FAUST_INCLUDE_DIR})
 
 if(MSVC)

@@ -10,7 +10,7 @@ gains are designed from the room, again each time a control moves, inside the pr
 
 * **the direct sound and the first reflections**: image sources up to the second order, in a
   shoebox or in any plan of 3 to 16 walls, heard by the capsules of a stereo array, of a
-  surround tree, or by the two ears of a head;
+  surround tree, by the two ears of a head, or in every direction at once (Ambisonics);
 * **the early diffuse field**: sparse echoes that carry what the walls scatter and the
   reflections of higher orders;
 * **the late field**: a feedback delay network of 4 to 32 lines, whose filters give in twelve
@@ -26,7 +26,7 @@ The functions are in these sections:
 * [Acoustics](#acoustics): speed of sound, absorption of the air, reverberation time.
 * [Filter design](#filter-design): a linear system, solved in the signal domain.
 * [Network](#network): the matrices of the feedback delay network.
-* [Around the reverb](#around-the-reverb): equalizer, low frequencies channel, fold-down.
+* [Around the reverb](#around-the-reverb): equalizer, low frequencies channel, fold-down, Ambisonics.
 * [The reverb](#the-reverb)
 
 | To | Use |
@@ -36,6 +36,7 @@ The functions are in these sections:
 | build a feedback delay network of your own | `householder`, `nestedHouseholder`, `hadamardMatrix` |
 | compute the gains of a filter while the program runs | `linearSystem` |
 | shape a sound, cheaply, with many bands at rest | `equalizer` |
+| place a sound in an Ambisonic one | `ambisonicGains` |
 
 #### Structure of the reverb
 
@@ -366,6 +367,61 @@ os = library("oscillators.lib");
 foldDown_test = par(i, 8, os.osc(100 * (i + 1))) : rr.foldDown(1, 2);
 ```
 
+---
+
+### `(rr.)ambisonicGains`
+
+The gains of a sound in the channels of an Ambisonic sound of order `N`, in the AmbiX convention:
+ACN order, SN3D norm. The channels of the lower orders come first.
+
+The harmonics are those of `ho.encoder3D`. `hoa.lib` inverted the channels of odd degree before
+its version 1.6; this function finds out and gives the same gains with both.
+
+#### Usage
+
+```
+ambisonicGains(N, ahead, leftward, upward) : si.bus((N+1)^2)
+```
+
+Where:
+
+* `N`: order, known at compile time
+* `ahead`, `leftward`, `upward`: direction of the sound, a vector of length 1
+
+#### Test
+
+```
+rr = library("roomreverb.lib");
+ambisonicGains_test = rr.ambisonicGains(3, 0.6, 0.64, 0.48);
+```
+
+---
+
+### `(rr.)ambisonicFold`
+
+Keeps the channels of an Ambisonic sound that make a whole order: 25 for the order 4, 16 for the
+order 3, 9 for the order 2, 4 for the order 1. With fewer than 4 channels, two cardioids at 45
+degrees on each side of the front give a stereo sound, as an XY pair of microphones would.
+
+#### Usage
+
+```
+si.bus((N+1)^2) : ambisonicFold(N, channels) : si.bus((N+1)^2)
+```
+
+Where:
+
+* `N`: order, 1 at least, known at compile time
+* `channels`: number of channels that are heard
+
+#### Test
+
+```
+rr = library("roomreverb.lib");
+os = library("oscillators.lib");
+ambisonicFold_test = par(c, 9, os.osc(100 * (c + 1))) : rr.ambisonicFold(2, 2);
+```
+
 ## The reverb
 
 The whole, one environment.
@@ -407,13 +463,19 @@ value; replace those of your room, by a number or a control, between brackets.
 
 `dryAndWet` takes a left and a right sound, and gives the direct sound as the microphones hear it,
 then the reverb. `O` is the number of channels of each: 2, or 8 in the surround format (left, right,
-centre, low frequencies, rear pair, side pair; the low frequencies are silent, see `lowChannel`).
+centre, low frequencies, rear pair, side pair; the low frequencies are silent, see `lowChannel`), or
+`(ambisonicOrder + 1)^2` in Ambisonics (AmbiX: ACN order, SN3D norm).
 `parts` separates the three parts: direct sound, early reflections, late field.
 `decayTimeOf(b)` is the reverberation time (s) of the band `b`, from 0 to 11.
 
+In Ambisonics the channels describe the sound that comes to the listener from every direction, and a
+decoder makes from them the sound of any set of loudspeakers, or of headphones that follow the
+head. The direct sound and each reflection are encoded in their direction; the late field comes from
+everywhere alike. The fields of the microphones and `width` have no effect.
+
 | Field | Value |
 | --- | --- |
-| `format` | 0 stereo, 1 surround, 2 binaural; known at compile time |
+| `format`, `ambisonicOrder` | 0 stereo, 1 surround, 2 binaural, 3 Ambisonics of this order (1 to 4); known at compile time |
 | `shape` | plan of the room: 0 shoebox, 1 polygon, 2 basilica, 3 Latin cross, 4 rotunda |
 | `roomWidth`, `roomLength`, `roomHeight` | m; every plan is within this width and this length |
 | `size` | factor of the three dimensions and of the positions |

@@ -15,12 +15,12 @@ FAUST_ARCH_DIR ?= $(shell $(FAUST) --archdir)
 # A checkout of VibeReverb at the commit of reference/UPSTREAM_COMMIT, for parity
 VIBEREVERB ?= build/vibereverb
 
-PROGRAMS = vibereverb vibereverb_surround vibereverb_binaural
+PROGRAMS = vibereverb vibereverb_surround vibereverb_binaural vibereverb_ambisonics
 PAGES = vibereverb vibereverb_surround vibereverb_binaural
 LIBS = dsp/roomreverb.lib dsp/roomtables.lib
 CPP = $(FAUSTRS) -lang cpp -double -i --timeout 0 -A "$(FAUST_ARCH_DIR)" -I "$(FAUST_INC_DIR)" -I dsp -a plugin/faust-class.cpp
 
-.PHONY: help check check-lib lib-doc check-robust stability tables cpp web web-serve iplug2 plugin
+.PHONY: help check check-lib lib-doc check-robust stability ambisonics tables cpp web web-serve iplug2 plugin
 .DELETE_ON_ERROR:
 
 help:
@@ -36,6 +36,7 @@ help:
 	  '  make iplug2        Download iPlug2 and the VST3 and CLAP SDKs to build/iPlug2, at pinned versions' \
 	  '  make plugin        Build the plugin: build/plugin/out/FaustVibeReverb.{app,vst3,clap,component}' \
 	  '  make parity        The reverb and what surrounds it, in the three formats, against VibeReverb' \
+	  '  make ambisonics    The Ambisonic format against the theory and against the stereo format (needs numpy)' \
 	  '  make tables        Rewrite dsp/roomtables.lib' '' \
 	  'VIBEREVERB=DIR for parity: a checkout of VibeReverb (default: downloaded to build/vibereverb).' \
 	  'Needs faust-rs 0.10 (the designs use ondemand), faustprobe, Node 18; for make web wasm-opt (binaryen); for make cpp the headers of faust;' \
@@ -57,6 +58,9 @@ check-robust:
 	for s in extremes jumps reinit long sr precision clicks; do $(PYTHON) -m faustcheck $$s faustcheck.json -j 3 || exit 1; done
 	$(PYTHON) tests/extremes.py
 	$(MAKE) stability
+
+ambisonics:
+	FAUSTPROBE="$(FAUSTPROBE)" $(PYTHON) tests/ambisonics.py
 
 tables:
 	$(PYTHON) scripts/gen_tables.py > dsp/roomtables.lib

@@ -7,8 +7,8 @@
 #include <string>
 
 // The parameter 0 is the output format; the others are the controls of the Faust programs, in the order of rooms::parameters().
-enum EFormat { kStereo = 0, kFiveOne, kSevenOne, kBinaural };
-constexpr int kFormat = 0, kFirstControl = 1, kMaxOutputs = 8;
+enum EFormat { kStereo = 0, kFiveOne, kSevenOne, kBinaural, kAmbisonics };
+constexpr int kFormat = 0, kFirstControl = 1, kMaxOutputs = 25;
 
 class FaustVibeReverb final : public iplug::Plugin {
 public:
@@ -35,7 +35,7 @@ public:
 
 private:
     void install();
-    static int kindOf(int format) { return format == kStereo ? 0 : format == kBinaural ? 2 : 1; }
+    static int kindOf(int format) { return format == kStereo ? 0 : format == kBinaural ? 2 : format == kAmbisonics ? 3 : 1; }
     // Built by the main thread, adopted by the audio thread between two fades. The mutex guards the three.
     std::mutex exchange;
     std::vector<std::unique_ptr<rooms::Room>> alive;

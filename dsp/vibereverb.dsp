@@ -20,11 +20,12 @@ FREQS = (63, 100, 160, 250, 400, 630, 1000, 1600, 2500, 4000, 6300, 10000);
 CORNERS = (0, 0, 100, 0, 100, 75, 70, 100, 30, 100, 0, 75, 50);
 TIMES = (3.4, 3.2, 3.0, 2.7, 2.4, 2.2, 2.0, 1.8, 1.6, 1.3, 1.0, 0.7);
 
-// 0: stereo, 1: surround (5.1 or 7.1), 2: binaural. The programs vibereverb_surround.dsp and vibereverb_binaural.dsp change it.
-FORMAT = 0;
+// 0: stereo, 1: surround (5.1 or 7.1), 2: binaural, 3: Ambisonics (AmbiX, of the order ORDER). The programs vibereverb_surround.dsp,
+// vibereverb_binaural.dsp and vibereverb_ambisonics.dsp change it.
+FORMAT = 0; ORDER = 4;
 
 theReverb = rr.reverb[
-  format = FORMAT;
+  format = FORMAT; ambisonicOrder = ORDER;
   shape = plan(nentry("[0]Room shape[style:menu{'Shoebox':0;'Polygon':1;'Basilica':2;'Latin cross':3;'Rotunda':4}]", 0, 0, 4, 1));
   naveWidth = plan(hslider("[1]Nave width[unit:m]", 10, 2, 40, 0.01));
   transeptDepth = plan(hslider("[2]Transept depth[unit:m]", 10, 2, 60, 0.01));
@@ -133,10 +134,15 @@ wetBand(n, 5) = wet(vgroup("%2n", nentry("[5]Wet EQ %2n Slope[style:menu{'12 dB/
 wetEqualizer = rr.equalizer(12, N, field(0), field(1), field(2), field(3), field(4), field(5)) with { field(k, b) = wetBand(b + 1, k); };
 
 // The dry sound is what the microphones hear of the source, or the input itself; it can also enter the reverb's path.
-routed(a, b) = (theReverb.dryAndWet(a, b), a, b, par(o, N - 2, 0)) : ro.interleave(N, 3) : par(o, N, paths) : ro.interleave(2, N) with {
+routed(a, b) = (theReverb.dryAndWet(a, b), asItIs(FORMAT, a, b)) : ro.interleave(N, 3) : par(o, N, paths) : ro.interleave(2, N) with {
   paths(dry, wet, raw) = dry + rawDry * (raw - dry), wet + directInWet * dry;
 };
+// The input, without the room. In Ambisonics, two sounds at 30 degrees on each side of the front.
+asItIs(3, l, r) = (rr.ambisonicGains(ORDER, cos(ma.PI / 6), 0.5, 0) : par(c, N, *(l))), (rr.ambisonicGains(ORDER, cos(ma.PI / 6), -0.5, 0) : par(c, N, *(r))) :> par(c, N, _);
+asItIs(format, l, r) = l, r, par(o, N - 2, 0);
 levels = (par(o, N, *(dryGain)), par(o, N, *(wetGain))) :> par(o, N, *(outputGain));
+
+heardChannels = mics(nentry("[B]Output channels", 25, 1, 25, 1)); // in Ambisonics
 
 // The low frequencies channel, then fewer channels if the host asks.
 loudspeakers(1) = (si.bus(8) <: (par(o, 8, *((o != 3) & ((o < 6) | theReverb.sevenOne))) :> rr.lowChannel(5 + 2 * theReverb.sevenOne, cutoff, gain)), si.bus(8))
@@ -145,10 +151,15 @@ loudspeakers(1) = (si.bus(8) <: (par(o, 8, *((o != 3) & ((o < 6) | theReverb.sev
   gain = mics(checkbox("[8]LFE")) * ba.db2linear(mics(hslider("[A]LFE level[unit:dB]", 0, -24, 12, 0.1))) : soft;
   channels = mics(nentry("[B]Output channels", 8, 1, 8, 1));
 };
+loudspeakers(3) = rr.ambisonicFold(ORDER, heardChannels);
 loudspeakers(format) = si.bus(N);
+
+// The input when bypassed: on as many channels as the rest.
+ending(3) = rr.ambisonicFold(ORDER, heardChannels);
+ending(format) = si.bus(N);
 
 // The reverberation time of each band, shown.
 shown = par(b, 12, theReverb.decayTimeOf(b) : bands(vgroup("[3]Decay time", hbargraph("Decay time %2n[unit:s]", 0, 30))) with { n = b + 1; }) :> _;
 
-process(l, r) = (routed(l * inputGain, r * inputGain) : dryEqualizer, wetEqualizer : levels : loudspeakers(FORMAT)), l, r, par(o, N - 2, 0)
+process(l, r) = (routed(l * inputGain, r * inputGain) : dryEqualizer, wetEqualizer : levels : loudspeakers(FORMAT)), (asItIs(FORMAT, l, r) : ending(FORMAT))
   : ro.interleave(N, 2) : par(o, N, si.interpolate(bypass)) : attach(_, shown), par(o, N - 1, _);

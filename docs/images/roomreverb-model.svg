@@ -153,7 +153,7 @@
   <text x="154.0" y="932.0" class="d" text-anchor="middle">first output of dryAndWet</text>
   <rect x="330" y="872" width="416" height="74" rx="7" class="box"/>
   <text x="538.0" y="897.0" class="t" text-anchor="middle">From the capsules to the outputs</text>
-  <text x="538.0" y="915.0" class="d" text-anchor="middle">array of microphones, tree of 5 or 7, or the shadow of a head</text>
+  <text x="538.0" y="915.0" class="d" text-anchor="middle">array of microphones, tree of 5 or 7, head; none in Ambisonics</text>
   <text x="538.0" y="932.0" class="k" text-anchor="middle">format, width</text>
   <rect x="792" y="872" width="182" height="74" rx="7" class="box key"/>
   <text x="883.0" y="905.5" class="t" text-anchor="middle">dryAndWet</text>
