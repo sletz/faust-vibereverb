@@ -1,9 +1,16 @@
 # Changes
 
-## Unreleased
+## 0.6.0
 
-- **Ambisonics**, a format that VibeReverb does not have: orders 1 to 4 (4, 9, 16 or 25 channels, AmbiX), in the VST3 and the CLAP,
-  by the number of channels of the track. The library has `ambisonicGains` and `ambisonicFold`.
+- **Ambisonics**, a format that VibeReverb does not have: orders 1 to 4, in the AmbiX convention (ACN, SN3D). Choose it in the VST3 or the
+  CLAP, and give the track 4, 9, 16 or 25 channels; with 2, it gives an XY pair. The direct sound and each reflection are
+  encoded in their direction, height included; the late field comes from everywhere alike. It takes 10 % of a core of an Apple M5.
+- **The library** has two more functions, `ambisonicGains` and `ambisonicFold`.
+- Stereo, 5.1, 7.1 and binaural sound exactly as in 0.5.0.
+
+The Ambisonic format has been checked against the theory and in a test host, not yet in a workstation with a decoder. The macOS plugins
+are signed ad hoc and not notarized. Run `xattr -dr com.apple.quarantine "Faust VibeReverb"` on the unpacked folder. Nobody has played
+the Windows build yet.
 
 ## 0.5.0
 

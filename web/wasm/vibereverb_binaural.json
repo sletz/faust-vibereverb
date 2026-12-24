@@ -91,7 +91,7 @@
 		{ "roomreverb.lib/reverb:license": "GPL-3.0-only" },
 		{ "roomreverb.lib/soundSpeed:author": "Grame, after VibeReverb by Pemace Electro" },
 		{ "roomreverb.lib/soundSpeed:license": "GPL-3.0-only" },
-		{ "roomreverb.lib/version": "0.5.0" },
+		{ "roomreverb.lib/version": "0.6.0" },
 		{ "routes.lib/bubbleSort:author": "Dario Sanfilippo" },
 		{ "routes.lib/bubbleSort:copyright": "Copyright (C) 2021 Dario Sanfilippo     <sanfilippo.dario@gmail.com>" },
 		{ "routes.lib/bubbleSort:license": "MIT" },
@@ -100,12 +100,12 @@
 		{ "routes.lib/version": "1.4.1" },
 		{ "signals.lib/name": "Faust Routing Library" },
 		{ "signals.lib/version": "1.8.3" },
-		{ "version": "0.5.0" },
+		{ "version": "0.6.0" },
 		{ "vibereverb.dsp/author": "Grame, after VibeReverb by Pemace Electro" },
 		{ "vibereverb.dsp/copyright": "Copyright (C) 2026 Pemace Electro (VibeReverb), Grame (Faust port)" },
 		{ "vibereverb.dsp/license": "GPL-3.0-only" },
 		{ "vibereverb.dsp/name": "Faust VibeReverb" },
-		{ "vibereverb.dsp/version": "0.5.0" }
+		{ "vibereverb.dsp/version": "0.6.0" }
 	],
 	"ui": [ 
 		{

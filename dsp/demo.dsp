@@ -1,7 +1,7 @@
 declare name "Dry sounds";
 declare author "Grame";
 declare license "GPL-3.0-only";
-declare version "0.5.0";
+declare version "0.6.0";
 
 // Sounds without any room, for the page to reverberate: a drum, a marimba, a voice, and a click that shows the response itself.
 import("stdfaust.lib");
