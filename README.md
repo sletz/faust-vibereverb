@@ -156,7 +156,8 @@ node scripts/layout_decoder.mjs loudspeakers.csv decoder.dsp 1.24 25   # and an 
 
 It takes 25 channels (AmbiX), plays on the outputs of the file, and needs only the standard Faust libraries. On a dome with few
 loudspeakers near the floor, these get much of the reverberation, because they stand for all that comes from below. A last argument
-of 0 (`... 1.24 32 0`) leaves out what comes from below them; compare the two by ear.
+of 0 (`... 1.24 32 0`) leaves out what comes from below them; compare the two by ear. A name that ends with `.lib` writes the
+gains alone, for a library of your own.
 
 ## Checked
 

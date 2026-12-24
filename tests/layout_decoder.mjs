@@ -23,5 +23,11 @@ const matrix = decoderMatrix(readLayout(fs.readFileSync(file, "utf8"), Number(ea
 let worst = columns.length === 25 ? 0 : 1;
 columns.forEach((column, c) => column.forEach((g, o) => { worst = Math.max(worst, Math.abs(g - (matrix.find((m) => m.output === o)?.gains[c] ?? 0))); }));
 const good = worst < 1e-9 && columns[0].length === Math.max(...matrix.map((m) => m.output)) + 1;
+// The gains alone, for a library.
+const lib = path.join(dir, "gains.lib");
+execFileSync(process.execPath, [path.join(root, "scripts/layout_decoder.mjs"), file, lib, ears, outputs, below]);
+const rows = [...fs.readFileSync(lib, "utf8").matchAll(/^gains\((\d+)\) = \((.*)\);$/gm)].map(([, o, gains]) => [Number(o), gains.split(",").map(Number)]);
+const same = rows.length === matrix.length && rows.every(([o, gains], i) => o === matrix[i].output && gains.length === 25 && gains.every((g, c) => Math.abs(g - matrix[i].gains[c]) < 1e-12));
+console.log(`${same ? "ok  " : "FAIL"} the gains alone against the matrix, ${rows.length} loudspeakers`);
 console.log(`${good ? "ok  " : "FAIL"} the Faust decoder against the matrix, ${columns[0].length} outputs: ${worst.toPrecision(2)} (limit 1e-9)`);
-process.exit(good ? 0 : 1);
+process.exit(good && same ? 0 : 1);
