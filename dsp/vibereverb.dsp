@@ -103,4 +103,49 @@ theReverb = rr.reverb[
   lineDiffusion = net(hslider("[7]Line diffusion[unit:%]", 50, 0, 100, 0.1));
 ];
 
-process = theReverb.dryAndWet;
+//---- Around the reverb ----
+N = theReverb.O;
+soft = si.smooth(ba.tau2pole(0.02));
+inputGain = mix(hslider("[0]Input[unit:dB]", 0, -24, 24, 0.1)) : ba.db2linear : soft;
+outputGain = mix(hslider("[D]Output[unit:dB]", 0, -24, 24, 0.1)) : ba.db2linear : soft;
+dryGain = mix(hslider("[1]Dry[unit:dB]", 0, -70, 6, 0.1)) : theReverb.level : soft;
+wetGain = mix(hslider("[1]Wet[unit:dB]", -8, -70, 6, 0.1)) : theReverb.level : soft;
+rawDry = mix(nentry("[9]Dry signal[style:menu{'Spatialized':0;'Raw input':1}]", 0, 0, 1, 1)) : soft;
+directInWet = mix(checkbox("[A]Direct in wet")) : soft;
+bypass = mix(checkbox("[E]Bypass")) : soft;
+
+// The equalizers: 12 bands on the dry sound, 12 on the reverb.
+dry(x) = hgroup("VibeReverb", hgroup("[8]Dry EQ", x));
+dryBand(n, 0) = dry(vgroup("%2n", checkbox("[0]Dry EQ %2n On")));
+dryBand(n, 1) = dry(vgroup("%2n", nentry("[1]Dry EQ %2n Type[style:menu{'Bell':0;'Low shelf':1;'High shelf':2;'High-pass':3;'Low-pass':4;'Notch':5;'Band-pass':6;'Tilt':7}]", 0, 0, 7, 1)));
+dryBand(n, 2) = dry(vgroup("%2n", hslider("[2]Dry EQ %2n Freq[unit:Hz][scale:log]", 40 * 350 ^ ((n - 1) / 11.0), 20, 20000, 1)));
+dryBand(n, 3) = dry(vgroup("%2n", hslider("[3]Dry EQ %2n Gain[unit:dB]", 0, -24, 24, 0.1)));
+dryBand(n, 4) = dry(vgroup("%2n", hslider("[4]Dry EQ %2n Q[scale:log]", 0.71, 0.1, 18, 0.01)));
+dryBand(n, 5) = dry(vgroup("%2n", nentry("[5]Dry EQ %2n Slope[style:menu{'12 dB/oct':0;'24 dB/oct':1;'36 dB/oct':2;'48 dB/oct':3}]", 0, 0, 3, 1)));
+dryEqualizer = rr.equalizer(12, N, field(0), field(1), field(2), field(3), field(4), field(5)) with { field(k, b) = dryBand(b + 1, k); };
+wet(x) = hgroup("VibeReverb", hgroup("[9]Wet EQ", x));
+wetBand(n, 0) = wet(vgroup("%2n", checkbox("[0]Wet EQ %2n On")));
+wetBand(n, 1) = wet(vgroup("%2n", nentry("[1]Wet EQ %2n Type[style:menu{'Bell':0;'Low shelf':1;'High shelf':2;'High-pass':3;'Low-pass':4;'Notch':5;'Band-pass':6;'Tilt':7}]", 0, 0, 7, 1)));
+wetBand(n, 2) = wet(vgroup("%2n", hslider("[2]Wet EQ %2n Freq[unit:Hz][scale:log]", 40 * 350 ^ ((n - 1) / 11.0), 20, 20000, 1)));
+wetBand(n, 3) = wet(vgroup("%2n", hslider("[3]Wet EQ %2n Gain[unit:dB]", 0, -24, 24, 0.1)));
+wetBand(n, 4) = wet(vgroup("%2n", hslider("[4]Wet EQ %2n Q[scale:log]", 0.71, 0.1, 18, 0.01)));
+wetBand(n, 5) = wet(vgroup("%2n", nentry("[5]Wet EQ %2n Slope[style:menu{'12 dB/oct':0;'24 dB/oct':1;'36 dB/oct':2;'48 dB/oct':3}]", 0, 0, 3, 1)));
+wetEqualizer = rr.equalizer(12, N, field(0), field(1), field(2), field(3), field(4), field(5)) with { field(k, b) = wetBand(b + 1, k); };
+
+// The dry sound is what the microphones hear of the source, or the input itself; it can also enter the reverb's path.
+routed(a, b) = (theReverb.dryAndWet(a, b), a, b, par(o, N - 2, 0)) : ro.interleave(N, 3) : par(o, N, paths) : ro.interleave(2, N) with {
+  paths(dry, wet, raw) = dry + rawDry * (raw - dry), wet + directInWet * dry;
+};
+levels = (par(o, N, *(dryGain)), par(o, N, *(wetGain))) :> par(o, N, *(outputGain));
+
+// The low frequencies channel, then fewer channels if the host asks.
+loudspeakers(1) = (si.bus(8) <: (par(o, 8, *((o != 3) & ((o < 6) | theReverb.sevenOne))) :> rr.lowChannel(5 + 2 * theReverb.sevenOne, cutoff, gain)), si.bus(8))
+  : (\(low, l, r, c, none, bl, br, sl, sr).(l, r, c, low, bl, br, sl, sr)) : rr.foldDown(theReverb.sevenOne, channels) with {
+  cutoff = mics(hslider("[9]LFE low-pass[unit:Hz]", 120, 40, 250, 1));
+  gain = mics(checkbox("[8]LFE")) * ba.db2linear(mics(hslider("[A]LFE level[unit:dB]", 0, -24, 12, 0.1))) : soft;
+  channels = mics(nentry("[B]Output channels", 8, 1, 8, 1));
+};
+loudspeakers(format) = si.bus(N);
+
+process(l, r) = (routed(l * inputGain, r * inputGain) : dryEqualizer, wetEqualizer : levels : loudspeakers(FORMAT)), l, r, par(o, N - 2, 0)
+  : ro.interleave(N, 2) : par(o, N, si.interpolate(bypass));

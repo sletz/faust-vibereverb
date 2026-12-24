@@ -178,6 +178,59 @@ _heardFrom(2, pattern, x) = 1.05 + 0.95 * cos(acos(aa.clip(-1, 1, x)) * 180 / 15
 _earPath(0, r, x) = 0;
 _earPath(1, r, x) = ba.if(angle < 0.5 * ma.PI, 0 - r * cos(angle), r * (angle - 0.5 * ma.PI)) with { angle = acos(aa.clip(-1, 1, x)); };
 
+//=============================== Around the reverb ===============================
+//==============================================================================
+
+// Q that keeps a bandwidth in octaves in spite of the warping of high frequencies.
+_unwarped(f, q) = s / (2 * alpha) with {
+  w = 2 * ma.PI * f / ma.SR; s = sin(w);
+  octaves = ma.asinh(1 / (2 * max(0.05, q))) * 2 / log(2);
+  alpha = s * ma.sinh(0.5 * log(2) * octaves * w / s);
+};
+equalizer(bands, N, on, kind, freq, gain, q, slope) = seq(b, bands, equalizerBand(N, on(b), kind(b), freq(b), gain(b), q(b), slope(b)));
+equalizerBand(N, on, kind, freq, gain, q, slope) = (si.bus(N) <: si.bus(N), si.bus(N)) : (si.bus(N), filters) : ro.interleave(N, 2) : par(c, N, fade) with {
+  fade(x, y) = x + mixed * (y - x);
+  // A band that starts, stops, or changes its kind or slope fades in 20 ms: out, then in.
+  state = next ~ (_, _, _) with {
+    next(k, s, m) = k1, s1, m1 with {
+      k1 = ba.if(m <= 0, kind, k); s1 = ba.if(m <= 0, slope, s);
+      m1 = aa.clip(0, 1, m + (2 * (on & (k1 == kind) & (s1 == slope)) - 1) / (0.02 * ma.SR));
+    };
+  };
+  kindShown = state : _, !, !; slopeShown = state : !, _, !; mixed = state : !, !, _;
+  active = mixed > 0;
+  filters = (active, par(c, 20, coef(c)), si.bus(N)) : ondemand(_named(20, \(l).(par(c, N, seq(i, 4, fi.tf21(_nth(l, 5 * i), _nth(l, 5 * i + 1), _nth(l, 5 * i + 2), _nth(l, 5 * i + 3), _nth(l, 5 * i + 4)))))));
+  // The coefficients follow the controls every 16 samples.
+  coef(c) = design : ba.selector(c, 20);
+  design = (active & ((ba.time % 16 == 0) | (active' == 0)), active' == 0, kindShown, aa.clip(10, 0.49 * ma.SR, freq), gain, aa.clip(0.1, 30, q), slopeShown)
+    : ondemand(\(fresh, kind, freq, gain, q, slope).(sections(kind, exp(slow(fresh, log(freq))), slow(fresh, gain), exp(slow(fresh, log(q))), slope)));
+  slow(fresh, x) = (\(y).(ba.if(fresh, x, y + (1 - exp(-16 / (0.02 * ma.SR))) * (x - y)))) ~ _;
+  // Bell, low shelf, high shelf, high-pass, low-pass, notch, band-pass, tilt. High-pass and low-pass: Butterworth cascades of
+  // 12 to 48 dB per octave, the first one with the Q of the band.
+  sections(kind, f, g, q, slope) = par(i, 4, section(i)) with {
+    section(i) = kinds(i) : ro.interleave(5, 8) : par(k, 5, ba.selectn(8, int(kind)));
+    kinds(0) = mm.filtercoeff(f, g, _unwarped(f, q)).peakingEQ, mm.filtercoeff(f, g, q).lowShelf, mm.filtercoeff(f, g, q).highShelf, cascade(0),
+      mm.filtercoeff(f, g, _unwarped(f, q)).notch, mm.filtercoeff(f, g, _unwarped(f, q)).BPF, mm.filtercoeff(f, -0.5 * g, q).lowShelf;
+    kinds(1) = none, none, none, cascade(1), none, none, mm.filtercoeff(f, 0.5 * g, q).highShelf;
+    kinds(i) = none, none, none, cascade(i), none, none, none;
+    none = 1, 0, 0, 0, 0;
+    cascade(i) = par(k, 2, (none, passes(i, k) : ro.interleave(5, 2) : par(c, 5, select2(slope >= i))));
+    passes(i, 0) = mm.filtercoeff(f, 0, sharpness(i)).HPF; passes(i, 1) = mm.filtercoeff(f, 0, sharpness(i)).LPF;
+    sharpness(i) = ba.if(slope < 1, q, 1 / (2 * sin((2 * i + 1) * ma.PI / (4 * (int(slope) + 1)))));
+  };
+};
+
+// Low frequencies of a sum of N main channels, for their own loudspeaker.
+lowChannel(N, cutoff, gain) = /(N) : fi.lowpassLR4(cutoff) : *(gain);
+
+// From 8 channels (left, right, centre, low frequencies, rear pair, side pair) to 6, 2 or 1 (ITU-R BS.775).
+foldDown(sevenOne, channels) = \(l, r, c, low, bl, br, sl, sr).(front(l, c, back(bl, sl)), front(r, c, back(br, sr)) , c, low, back(bl, sl), back(br, sr), sl, sr) : (pair, si.bus(6)) with {
+  g = sqrt(0.5);
+  back(b, s) = ba.if(sevenOne & (channels < 8), g * (b + s), b);
+  front(x, c, b) = x + (channels < 6) * g * (c + b);
+  pair(l, r) = ba.if(channels < 2, g * (l + r), l), r;
+};
+
 //=============================== The reverb =============================================
 // Absorption of the material m (0 to 21) at 125, 250, 500, 1000, 2000 and 4000 Hz.
 _material(0) = (0.01, 0.01, 0.02, 0.02, 0.02, 0.03); // Concrete, smooth
@@ -426,9 +479,9 @@ reverb = environment {
   slots = 93;
   // Classes, by the surfaces hit: 0 wall, 1 ceiling, 2 floor, 3 two walls, 4 wall and ceiling, 5 wall and floor, 6 ceiling and
   // floor, 7 none.
+  // Slots are read by groups: 22 of 4 slots, then 5 of one slot.
+  groups = 27; groupOf(n) = ba.if(n < 88, int(n / 4), n - 66); inGroup(g) = 4 - 3 * (g > 21); slotOf(g, i) = ba.take(1 + (g > 21), (4 * g + i, 66 + g));
   classOf(n) = classIn(int(n / 16), n) with { classIn(0, n) = 0; classIn(1, n) = 4; classIn(2, n) = 5; classIn(q, n) = ba.if(n < 88, 3, ba.take(max(0, n - 88) + 1, (7, 1, 2, 6, 6))); };
-  // The slots that a shoebox uses.
-  basic(n) = (n % 16 < 4) & (n < 48) | ((n >= 48) & (n < 56)) | (n > 87);
 
   // The shape of the room as functions, from the list of its values.
   A(l, n, i) = cornerAt(l, n, i); B(l, n, i) = cornerAt(l, n + 1, i);
@@ -479,7 +532,7 @@ reverb = environment {
   allSlots = 2 * slots;
   slot = position - 1;
   theImages = (from(1, allSlots), theRoom, slot, par(f, 5, pairOf(int(corner2 * (slot >= slots) + max(0, slot % slots - 48)), f))) : ondemand(_named(6 + rooms, \(l).(result(_nth(l, rooms), \(f).(_nth(l, rooms + 1 + f)), l)))) with {
-    result(n, pair, l) = par(k, M, tap(k)), par(j, 8, mean(j)), median, nearImages(isEar) with {
+    result(n, pair, l) = par(k, M, tap(k)), par(j, 8, mean(j)), median, sounding, nearImages(isEar) with {
       s = n >= slots; i = int(n % slots);
       group = ba.if(i < 48, int(i / 16), ba.if(i < 88, 3, 4)); // 0, 1, 2: one wall, 3: two walls, 4: none
       up = ((i >= 16) & (i < 32)) | (i == 89); down = ((i >= 32) & (i < 48)) | (i == 90); // the floor or the ceiling alone
@@ -521,6 +574,8 @@ reverb = environment {
       time(k) = _whole(away(k) + _earPath(isEar, radiusOf(l), cosine(k)));
       late(d) = aa.clip(order > 0, 1.2 * ma.SR, (max(0, d) - commonOf(l)) / soundOf(l) * ma.SR);
       tap(k) = _tap(late(time(k)), power(k) * _heardFrom(kind(k), patternAt(l, k), cosine(k)));
+      // whether something sounds in the group of this slot, up to it
+      sounding = (\(y).(ba.if((i % 4 == 0) | (i > 88), 0, y) | (sum(k, M, abs(power(k))) > 0))) ~ _;
       // sums over the images already seen
       total(x) = x : (\(y, x).(ba.if(n == 0, 0, y) + x)) ~ _;
       mean(c) = total((j == c) * sum(k, M, live(k) * away(k))) / max(1, total((j == c) * sum(k, M, live(k))));
@@ -548,8 +603,8 @@ reverb = environment {
     };
   };
   wallTop(l) = _nth(l, 2);
-  perSlot = 5 * M + 9 + max(1, 84 * isEar);
-  nearImage(i) = theImages : ba.selector(5 * M + 9 + i, perSlot);
+  perSlot = 5 * M + 10 + max(1, 84 * isEar);
+  nearImage(i) = theImages : ba.selector(5 * M + 10 + i, perSlot);
   tapOf(k, f) = theImages : ba.selector(5 * k + f, perSlot);
   meanOf(c) = theImages : ba.selector(5 * M + c, perSlot);
   medianTime = theImages : ba.selector(5 * M + 8, perSlot);
@@ -707,35 +762,42 @@ reverb = environment {
   heard = (\(x).(ba.if(running & (position > written), aa.clip(0, 1, x + (2 * turn - 1) / (frame - written - 2)), ba.if(1 - 1', 1, x)))) ~ _;
   tapCoef(b, n, k, f) = stored(allSlots, ba.if(from(1, allSlots) & (turn == b), position - 1, allSlots), tapOf(k, f), n);
 
+  groupSounds(b, s, g) = stored(2 * groups, ba.if(from(1, allSlots) & (turn == b), groups * (slot >= slots) + groupOf(slot % slots), 2 * groups), (theImages : ba.selector(5 * M + 9, perSlot)), groups * s + g) > 0;
+
   //---- Audio ----
   soft = si.smooth(ba.tau2pole(0.005));
   longestEarly = int(1.2 * maxRate) + 8;
   // The sound of the image n in the capsule k, with the set b of taps.
   heardTap(b, n, k, x) = sum(j, 4, tapCoef(b, n, k, 1 + j) * de.delay(longestEarly, int(tapCoef(b, n, k, 0)) + j, x));
-  wallFilter(j) = seq(q, 7, fi.tf21(c(q, 0), c(q, 1), c(q, 2), c(q, 3), c(q, 4))) : *(c(7, 0)) with { c(q, f) = wallCoef(j, 5 * q + f); };
-  // The images of a class in the capsule k. A set of taps is computed only while it is heard: both during a fade, or one. The
-  // slots that a shoebox leaves empty are computed for the other shapes only.
-  classSound(j, k, l, r) = (set(0, 1 - heard) + set(1, heard)) : _whole with {
-    set(b, w) = w * (((w > 0, part(b, 1)) : ondemand(_)) + ((shape > 0) & (w > 0), part(b, 0) : ondemand(_)) * (shape > 0));
-    part(b, simple) = sum(n, slots, one(b, n, (classOf(n) == j) & (basic(n) == simple)));
-    one(b, n, 0) = 0;
-    one(b, n, 1) = heardTap(b, n, k, l) + heardTap(b, slots + n, k, r);
+  wallFilter(coef) = seq(q, 7, fi.tf21(c(q, 0), c(q, 1), c(q, 2), c(q, 3), c(q, 4))) : *(c(7, 0)) with { c(q, f) = coef(5 * q + f); };
+  // The images of the class j, in all the capsules. A group of slots is computed only while it sounds, in a set of taps that is
+  // heard: both sets during a fade, or one. Capsules go in two bundles: those that are always there, and the others.
+  classSound(j, l, r) = (set(0, 1 - heard), set(1, heard)) :> par(k, M, _whole) with {
+    set(b, w) = par(q, 2, (par(s, 2, par(g, groups, one(groupClass(g) == j, b, s, g, q, w))) :> si.bus(inBundle(q)))) : par(k, M, *(w));
+    groupClass(g) = ba.take(max(0, g - 21) + 1, (ba.take(min(5, int(g / 4)) + 1, (0, 4, 5, 3, 3, 3)), 7, 1, 2, 6, 6));
+    one(0, b, s, g, q, w) = par(c, inBundle(q), 0);
+    one(1, b, s, g, q, w) = ((w > 0) & groupSounds(b, s, g) & bundleUsed(q), par(c, inBundle(q), sum(i, inGroup(g), heardTap(b, slots * s + slotOf(g, i), firstOf(q) + c, ba.take(s + 1, (l, r)))))) : ondemand(si.bus(inBundle(q))) : par(c, inBundle(q), *(groupSounds(b, s, g)));
   };
-  early(l, r) = par(k, M, sum(j, 7, classSound(j, k, l, r) + echoed(isEar & (j < 3), k, j, l, r) : wallFilter(j)));
-  direct(l, r) = par(k, M, classSound(7, k, l, r) + echoed(isEar, k, 7, l, r) : wallFilter(7));
-  // The echoes in the part k of the ears, for the class j (the class of an echo changes with the room).
+  firstOf(q) = q * inBundle(0); inBundle(0) = ba.take(format + 1, (2, 5, 2)); inBundle(1) = M - inBundle(0);
+  bundleUsed(0) = 1; bundleUsed(1) = ba.take(format + 1, (decca, sevenOne, 1));
+  // A filter for each capsule in use.
+  filtered(j) = par(q, 2, (((bundleUsed(q), par(f, 36, wallCoef(j, f)), si.bus(inBundle(q))) : ondemand(_named(36, \(l).(par(c, inBundle(q), wallFilter(\(f).(_nth(l, f)))))))) : par(c, inBundle(q), *(bundleUsed(q)))));
+  early(l, r) = par(j, 7, ((classSound(j, l, r), echoed(isEar & (j < 3), j, l, r)) :> filtered(j))) :> si.bus(M);
+  direct(l, r) = (classSound(7, l, r), echoed(isEar, 7, l, r)) :> filtered(7);
+  // The echoes in the parts of the ears, for the class j (the class of an echo changes with the room).
   echoCoef(b, n, f) = stored(echoes, ba.if(from(echoesAt, echoes) & (turn == b), position - echoesAt, echoes), theEchoes : ba.selector(f, 7), n);
-  echoed(0, k, j, l, r) = 0;
-  echoed(1, k, 7, l, r) = echoSets(1, l, r) : ba.selector(k, M);
-  echoed(1, k, j, l, r) = echoSets(6, l, r) : ba.selector(M * j + k, 3 * M);
+  echoed(0, j, l, r) = par(k, M, 0);
+  echoed(1, 7, l, r) = echoSets(1, l, r);
+  echoed(1, j, l, r) = echoSets(6, l, r) : par(i, 3, par(k, M, ba.take(1 + (i == j), (!, _))));
   // The direct sound alone (1), or the 6 images sorted in 3 classes.
   echoSets(count, l, r) = (set(0, 1 - heard), set(1, heard)) :> si.bus(outs(count)) with {
     outs(1) = M; outs(6) = 3 * M;
-    set(b, w) = (w > 0, sounds(b, count)) : ondemand(si.bus(outs(count))) : par(i, outs(count), *(w));
-    sounds(b, 1) = par(k, M, sum(s, 2, one(b, s, 0, k)));
-    sounds(b, 6) = par(j, 3, par(k, M, sum(s, 2, sum(h, 6, one(b, s, h + 1, k) * (echoCoef(b, at(k, s, h + 1), 6) == j)))));
+    // shoulders, then outer ear
+    set(b, w) = (((w > 0) & (torso > 0), sounds(b, count, 0, 1)) : ondemand(si.bus(outs(count)))), (((w > 0) & (pinna > 0), sounds(b, count, 1, 5)) : ondemand(si.bus(outs(count))) : par(i, outs(count), *(pinna > 0))) :> par(i, outs(count), *(w));
+    sounds(b, 1, e0, n) = par(k, M, sum(s, 2, one(b, s, 0, k, e0, n)));
+    sounds(b, 6, e0, n) = par(j, 3, par(k, M, sum(s, 2, sum(h, 6, one(b, s, h + 1, k, e0, n) * (echoCoef(b, at(k, s, h + 1), 6) == j)))));
     at(k, s, h) = 6 * (int(k / 2) + 2 * (h + 7 * s));
-    one(b, s, h, k) = sum(e, 6, echo(b, at(k, s, h) + e, e, k % 2, ba.take(s + 1, (l, r))));
+    one(b, s, h, k, e0, n) = sum(i, n, echo(b, at(k, s, h) + e0 + i, e0 + i, k % 2, ba.take(s + 1, (l, r))));
     echo(b, n, 0, 1, x) = 0; // the shoulders send the low part only
     echo(b, n, e, high, x) = sum(i, 4, echoCoef(b, n, 1 + i) * de.delay(longestEarly, int(echoCoef(b, n, 0)) + i, x)) * part(high) with { part(0) = 1; part(1) = echoCoef(b, n, 5); };
   };
