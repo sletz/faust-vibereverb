@@ -56,6 +56,7 @@ static std::vector<Case> allCases() {
         { "moved bands", { { "Band  3 freq", 200 }, { "Band  4 freq", 220 }, { "Band  7 freq", 700 } } },
         { "A/B", { { "Mic array", 0 }, { "Mic spacing", 60 }, { "Mic angle", 0 }, { "Mic pattern", 1 } } },
         { "XY", { { "Mic array", 1 }, { "Mic spacing", 0 }, { "Mic angle", 90 }, { "Mic pattern", 0.5 } } },
+        { "NOS", { { "Mic array", 3 }, { "Mic spacing", 30 }, { "Mic angle", 90 }, { "Mic pattern", 0.5 } } },
         { "Blumlein", { { "Mic array", 4 }, { "Mic spacing", 0 }, { "Mic angle", 90 }, { "Mic pattern", 0 } } },
         { "Decca tree", { { "Mic array", 5 }, { "Mic spacing", 200 }, { "Mic angle", 0 }, { "Mic pattern", 1 } } },
         { "Mid-Side", { { "Mic array", 6 }, { "Mic spacing", 0 }, { "Mic angle", 0 } } },

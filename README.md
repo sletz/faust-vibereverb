@@ -102,7 +102,7 @@ results. Each figure is the level of the worst difference, against that of the o
 
 | Format | Settings compared | Direct sound | Early reflections | Late field, worst | Late field, median | Mix and equalizers |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Stereo | 61 | -83 dB | -62 dB | -40 dB | -54 dB | -82 dB |
+| Stereo | 62 | -83 dB | -62 dB | -40 dB | -54 dB | -82 dB |
 | 5.1 and 7.1 | 22 | -83 dB | -70 dB | -47 dB | -54 dB | -80 dB |
 | Binaural | 23 | -81 dB | -69 dB | -45 dB | -53 dB | -81 dB |
 
@@ -151,7 +151,7 @@ with every control at a bound and the same noise at the input:
 dies away once the input stops.** The highest peak left, 2 700, is one where the original gives 3 100: small rooms that ring for
 long are loud in both.
 
-**A usual room sounds the same**: on the 106 settings of `make parity`, each difference with the original is what it was
+**A usual room sounds the same**: on 106 settings of `make parity`, each difference with the original is what it was
 before the corrections, to 0.1 dB.
 
 The cause: VibeReverb turns the absorption of the walls and the decay times, given in twelve bands, into a few filters by least
