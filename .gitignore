@@ -5,3 +5,5 @@ __pycache__/
 *-svg/
 reference/vibereverb/
 third_party/iPlug2/
+generated/
+plugin/resources/

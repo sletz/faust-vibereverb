@@ -690,9 +690,11 @@ reverb = environment {
     };
   };
   // The decay filter.
-  theDecay = (at(decayAt), theRoom, lateAt(10)) : ondemand(_named(rooms + 1, \(l).((par(b, 12, freqAt(l, b)), par(b, 12, timeAt(l, b)), max(1, _nth(l, rooms)) : _decayFit : par(k, 14, /(max(1, _nth(l, rooms))))), par(b, 12, freqAt(l, b)), middleOf(l))));
+  theDecay = (at(decayAt), theRoom, lateAt(10)) : ondemand(_named(rooms + 1, \(l).((par(b, 12, freqAt(l, b)), par(b, 12, timeAt(l, b)), max(1, _nth(l, rooms)) : _decayFit : par(k, 14, /(max(1, _nth(l, rooms))))), par(b, 12, freqAt(l, b)), middleOf(l), par(b, 12, timeAt(l, b)))));
+  // The reverberation time of a band, for display (s).
+  decayTimeOf(b) = theDecay : ba.selector(27 + b, 39);
   // Its sections for each of the 32 lines, for the start of the late field and for the diffuse field.
-  theLines = (from(linesAt, 34), theDecay, position - linesAt, lateAt(0), lateAt(3), centroid, orderNow) : ondemand(_named(32, \(l).(result(_nth(l, 27), _nth(l, 28), _nth(l, 29), _nth(l, 30), _nth(l, 31), l)))) with {
+  theLines = (from(linesAt, 34), (theDecay : si.bus(27), par(b, 12, !)), position - linesAt, lateAt(0), lateAt(3), centroid, orderNow) : ondemand(_named(32, \(l).(result(_nth(l, 27), _nth(l, 28), _nth(l, 29), _nth(l, 30), _nth(l, 31), l)))) with {
     result(n, scale, start, centroid, order, l) = par(k, 12, _decaySection(freq, k, db(k))), ba.db2linear(whole), length, cos(angle), sin(angle) with {
       angle = 2 * ma.PI * (n / countOf(order) + modRate * (1 + 0.37 * n / 32) / ma.SR);
       freq(b) = _nth(l, 14 + b);

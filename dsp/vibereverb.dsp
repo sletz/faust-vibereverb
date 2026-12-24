@@ -147,5 +147,8 @@ loudspeakers(1) = (si.bus(8) <: (par(o, 8, *((o != 3) & ((o < 6) | theReverb.sev
 };
 loudspeakers(format) = si.bus(N);
 
+// The reverberation time of each band, shown.
+shown = par(b, 12, theReverb.decayTimeOf(b) : bands(vgroup("[3]Decay time", hbargraph("Decay time %2n[unit:s]", 0, 30))) with { n = b + 1; }) :> _;
+
 process(l, r) = (routed(l * inputGain, r * inputGain) : dryEqualizer, wetEqualizer : levels : loudspeakers(FORMAT)), l, r, par(o, N - 2, 0)
-  : ro.interleave(N, 2) : par(o, N, si.interpolate(bypass));
+  : ro.interleave(N, 2) : par(o, N, si.interpolate(bypass)) : attach(_, shown), par(o, N - 1, _);
