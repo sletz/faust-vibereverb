@@ -113,16 +113,16 @@ Time taken on one core of an Apple M5 at 48 kHz, 16 lines, once the design is at
 
 | | Stereo | 7.1 | Binaural |
 | --- | ---: | ---: | ---: |
-| Plugin | 7.5 % | 15 % | 8 % |
-| Plugin, while a control moves | 12 % | 22 % | 14 % |
+| Plugin | 8 % | 20 % | 9 % |
+| Plugin, while a control moves | 12 % | 31 % | 14 % |
 | Web page | 16 % | | 27 % |
 
 VibeReverb announces 2.9 %, 5.8 % and 3.9 % for the original, on a machine it does not name.
 
 `make check-robust` runs [faustcheck](https://github.com/grame-cncm/faustcheck) on the whole stereo program and on the
 equalizer: controls at their bounds and jumping between them, second `init`, two minutes at 192 kHz, other sample rates,
-single against double precision, clicks. `tests/extremes.py` then feeds the whole program white noise with each control at its
-two bounds, and with all of them at random bounds.
+single against double precision, clicks. Then `tests/extremes.py` feeds the whole program white noise with each control at its
+two bounds and with all of them at random bounds, and the two tests of [Corrected here](#corrected-here) run.
 
 ## Known differences with the original
 
@@ -132,16 +132,40 @@ two bounds, and with all of them at random bounds.
   frame (8 ms, 11 ms in binaural), faded over another, and costs what the table above says.
 - **A change of type or of slope** of an equalizer band fades the band out, then in.
 - **The presets** set the same controls, but not the state of the original's sessions, which cannot be opened.
+- **Extreme settings** are tamed: see [Corrected here](#corrected-here).
 - The interface is new.
 
-## Known limits
+## Corrected here
 
-- **Twelve bands at opposite extremes can be very loud**, in the original too. The absorption of the walls and the decay times
-  become a few filters by least squares, and nothing bounds their gain. When many bands sit at one end of the spectrum, or
-  neighbouring bands jump between 0 and 1 of absorption, that gain can pass +100 dB. Moving any one control from the default
-  settings to its bounds does not do it. On 240 random settings with every control at a bound, both programs reach comparable
-  levels; the port stayed finite where the original twice gave values that are not numbers.
-- On such settings the two programs may also differ by more than the table above says.
+**A defect of the original is corrected: extreme settings no longer make the sound explode.** On the same 240 random settings,
+with every control at a bound and the same noise at the input:
+
+| | VibeReverb 1.6.0 | This port |
+| --- | ---: | ---: |
+| Settings that give values that are not numbers | 2 | **0** |
+| Settings with a peak over 10 000 | 20 | **0** |
+| Highest peak | 6 x 10^22 | **2 700** |
+
+**The port stays finite where the original twice gives values that are not numbers, and on every setting tried its sound
+dies away once the input stops.** The highest peak left, 2 700, is one where the original gives 3 100: small rooms that ring for
+long are loud in both.
+
+**A usual room sounds the same**: on the 106 settings of `make parity`, each difference with the original is what it was
+before the corrections, to 0.1 dB.
+
+The cause: VibeReverb turns the absorption of the walls and the decay times, given in twelve bands, into a few filters by least
+squares. With bands crowded at one end of the spectrum, or neighbours at opposite extremes, those filters could reach gains of
+hundreds of dB. **Three corrections**, in `dsp/roomreverb.lib`:
+
+| Where | In VibeReverb 1.6.0 | Here |
+| --- | --- | --- |
+| Reflections (`ReflectionEq.cpp`) | The gains of the sections are limited to 36 dB after the fit, but not the gain of the whole that was to make up for them. | The gain of the whole stays within 3 dB of the one that suits the limited sections, and the response within 3 dB of the highest level asked. |
+| Start of the late field and diffuse field (`DecayColour`, `EarlyDiffuse.cpp`) | The gain of the whole is limited to -60..24 dB, whatever the sections add: where it should be -500 dB, hundreds of dB are left. | The whole response is limited to 24 dB. |
+| Loop of the late field (`AttenuationEq.cpp`) | The loop is kept under 0 dB on 192 frequencies. A filter may pass 0 dB between two of them, and the sound then grows without end. | 123 frequencies, the summits between them, and a margin that grows with the gains of the sections. |
+
+Two tests watch over it, on random settings with every control at a bound. `tests/loop_gain.cpp` computes the response of the
+32 filters of the loop on 4000 frequencies: **none passes 0 dB** on 1600 settings, at 44.1, 48, 96 and 192 kHz. `tests/stability.cpp`
+listens to the reverb on 180 settings in each of the three formats: **its level stays sane and it dies away**.
 
 ## Patents
 
