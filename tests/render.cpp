@@ -35,12 +35,15 @@ int main(int argc, char **argv) {
     }
     std::uint32_t seed = 1;
     std::vector<double> out;
-    double x[2][block], y[8][block], *in[2] = {x[0], x[1]}, *outs[8];
-    for (int o = 0; o < 8; ++o) outs[o] = y[o];
+    const int outputs = dsp->getNumOutputs();
+    std::vector<double> y(outputs * block);
+    std::vector<double *> outs;
+    for (int o = 0; o < outputs; ++o) outs.push_back(&y[o * block]);
+    double x[2][block], *in[2] = {x[0], x[1]};
     for (int b = 0; b < blocks; ++b) {
         for (int i = 0; i < block; ++i) for (int c = 0; c < 2; ++c) { seed = seed * 1664525u + 1013904223u; x[c][i] = .2 * (seed / 2147483648. - 1); }
-        dsp->compute(block, in, outs);
-        for (int i = 0; i < block; ++i) { for (int o = 0; o < dsp->getNumOutputs(); ++o) out.push_back(y[o][i]); }
+        dsp->compute(block, in, outs.data());
+        for (int i = 0; i < block; ++i) { for (int o = 0; o < outputs; ++o) out.push_back(outs[o][i]); }
     }
     std::FILE *f = std::fopen(argv[1], "wb");
     if (!f) return 1;
