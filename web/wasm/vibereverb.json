@@ -5,7 +5,7 @@
 	"compile_options": "-lang wasm -double",
 	"library_list": ["/usr/local/share/faust/stdfaust.lib","/usr/local/share/faust/basics.lib","/usr/local/share/faust/signals.lib","/usr/local/share/faust/maths.lib","/usr/local/share/faust/platform.lib","dsp/roomreverb.lib","/usr/local/share/faust/routes.lib","/usr/local/share/faust/aanl.lib","/usr/local/share/faust/interpolators.lib","/usr/local/share/faust/delays.lib","/usr/local/share/faust/maxmsp.lib","dsp/roomtables.lib","/usr/local/share/faust/filters.lib","/usr/local/share/faust/oscillators.lib"],
 	"include_pathnames": ["dsp","/usr/local/share/faust","/usr/share/faust"],
-	"size": 44378552,
+	"size": 44381656,
 	"inputs": 2,
 	"outputs": 2,
 	"sr_index": 0,
@@ -1411,7 +1411,7 @@
 									"varname": "fHbargraph303",
 									"shortname": "Decay_time_1",
 									"address": "/VibeReverb/Decay_bands/Decay_time/Decay_time__1",
-									"index": 24032,
+									"index": 27136,
 									"meta": [
 										{ "unit": "s" }
 									],
@@ -1424,7 +1424,7 @@
 									"varname": "fHbargraph304",
 									"shortname": "Decay_time_2",
 									"address": "/VibeReverb/Decay_bands/Decay_time/Decay_time__2",
-									"index": 24040,
+									"index": 27144,
 									"meta": [
 										{ "unit": "s" }
 									],
@@ -1437,7 +1437,7 @@
 									"varname": "fHbargraph305",
 									"shortname": "Decay_time_3",
 									"address": "/VibeReverb/Decay_bands/Decay_time/Decay_time__3",
-									"index": 24048,
+									"index": 27152,
 									"meta": [
 										{ "unit": "s" }
 									],
@@ -1450,7 +1450,7 @@
 									"varname": "fHbargraph306",
 									"shortname": "Decay_time_4",
 									"address": "/VibeReverb/Decay_bands/Decay_time/Decay_time__4",
-									"index": 24056,
+									"index": 27160,
 									"meta": [
 										{ "unit": "s" }
 									],
@@ -1463,7 +1463,7 @@
 									"varname": "fHbargraph307",
 									"shortname": "Decay_time_5",
 									"address": "/VibeReverb/Decay_bands/Decay_time/Decay_time__5",
-									"index": 24064,
+									"index": 27168,
 									"meta": [
 										{ "unit": "s" }
 									],
@@ -1476,7 +1476,7 @@
 									"varname": "fHbargraph308",
 									"shortname": "Decay_time_6",
 									"address": "/VibeReverb/Decay_bands/Decay_time/Decay_time__6",
-									"index": 24072,
+									"index": 27176,
 									"meta": [
 										{ "unit": "s" }
 									],
@@ -1489,7 +1489,7 @@
 									"varname": "fHbargraph309",
 									"shortname": "Decay_time_7",
 									"address": "/VibeReverb/Decay_bands/Decay_time/Decay_time__7",
-									"index": 24080,
+									"index": 27184,
 									"meta": [
 										{ "unit": "s" }
 									],
@@ -1502,7 +1502,7 @@
 									"varname": "fHbargraph310",
 									"shortname": "Decay_time_8",
 									"address": "/VibeReverb/Decay_bands/Decay_time/Decay_time__8",
-									"index": 24088,
+									"index": 27192,
 									"meta": [
 										{ "unit": "s" }
 									],
@@ -1515,7 +1515,7 @@
 									"varname": "fHbargraph311",
 									"shortname": "Decay_time_9",
 									"address": "/VibeReverb/Decay_bands/Decay_time/Decay_time__9",
-									"index": 24096,
+									"index": 27200,
 									"meta": [
 										{ "unit": "s" }
 									],
@@ -1528,7 +1528,7 @@
 									"varname": "fHbargraph312",
 									"shortname": "Decay_time_10",
 									"address": "/VibeReverb/Decay_bands/Decay_time/Decay_time_10",
-									"index": 24104,
+									"index": 27208,
 									"meta": [
 										{ "unit": "s" }
 									],
@@ -1541,7 +1541,7 @@
 									"varname": "fHbargraph313",
 									"shortname": "Decay_time_11",
 									"address": "/VibeReverb/Decay_bands/Decay_time/Decay_time_11",
-									"index": 24112,
+									"index": 27216,
 									"meta": [
 										{ "unit": "s" }
 									],
@@ -1554,7 +1554,7 @@
 									"varname": "fHbargraph314",
 									"shortname": "Decay_time_12",
 									"address": "/VibeReverb/Decay_bands/Decay_time/Decay_time_12",
-									"index": 24120,
+									"index": 27224,
 									"meta": [
 										{ "unit": "s" }
 									],
@@ -2094,7 +2094,7 @@
 							"varname": "fHslider147",
 							"shortname": "Mod_rate",
 							"address": "/VibeReverb/Network/Mod_rate",
-							"index": 13040,
+							"index": 16144,
 							"meta": [
 								{ "3": "" },
 								{ "scale": "log" },

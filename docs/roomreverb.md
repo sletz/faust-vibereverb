@@ -16,6 +16,11 @@ gains are designed from the room, again each time a control moves, inside the pr
 * **the late field**: a feedback delay network of 4 to 32 lines, whose filters give in twelve
   bands the reverberation time that the volume, the materials and the air of the room set.
 
+The filters of the walls and of the decay are fitted to twelve bands by least squares. Bands at
+opposite extremes gave them enormous gains in VibeReverb, and could make the network diverge. Here
+their response is limited, and the loop of the network stays under 0 dB at every frequency. A usual
+room does not meet these limits: it sounds as the original.
+
 The functions are in these sections:
 
 * [Acoustics](#acoustics): speed of sound, absorption of the air, reverberation time.

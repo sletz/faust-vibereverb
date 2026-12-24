@@ -7,6 +7,8 @@ First release: the Faust port of [VibeReverb](https://github.com/pemaceelectro-c
 - **`roomreverb.lib`**, a documented Faust library: a reverb computed from the plan of a room, its materials, its air and the
   place of the microphones, in stereo, in 5.1 and 7.1, or for headphones.
 - **A plugin** (iPlug2) for macOS and Windows: VST3, CLAP, Audio Unit, standalone application; 30 presets.
+- **Corrected**: with bands at opposite extremes, the filters of the original could reach gains of hundreds of dB, and its
+  late field could grow without end. Their response is now limited; the usual rooms sound the same (README, "Corrected here").
 - **A web page** with the same programs in WebAssembly, in stereo and for headphones.
 
 To know before installing: the macOS plugins are signed ad hoc and not notarized. Run

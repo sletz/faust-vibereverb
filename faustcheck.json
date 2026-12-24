@@ -9,6 +9,9 @@
       "options": {
         "clicks": {
           "controls": "/(Input|Dry|Wet|Pre-delay|Early|Late|Diffuse|Width|Spatialization|Direct_in_wet|Output|Bypass|Size|Decay|Source_X|Listener_X|Listener_angle|Mic_angle|FDN_order|Room_width)$"
+        },
+        "jumps": {
+          "alone": false
         }
       }
     },

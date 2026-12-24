@@ -12,6 +12,18 @@ FORMAT_vibereverb_surround = 1
 FORMAT_vibereverb_binaural = 2
 .PHONY: parity
 
+# Every control at a random bound: the loop of the late field stays under 0 dB, and the sound dies away.
+stability: build/parity/loop_gain $(REVERBS:%=build/parity/stability_%)
+	printf '%s\n' 44100 48000 96000 192000 | xargs -P 4 -I{} build/parity/loop_gain 400 {}
+	printf '%s\n' $(REVERBS) | xargs -P 3 -I{} sh -c 'build/parity/stability_{} 180 48000 2'
+build/parity/loop_filters_dsp.h: tests/loop_filters.dsp dsp/vibereverb.dsp $(LIBS) plugin/faust-class.cpp
+	@mkdir -p build/parity
+	$(CPP) -cn Program $< -o $@
+build/parity/loop_gain: tests/loop_gain.cpp build/parity/loop_filters_dsp.h
+	$(CXX) -std=c++17 -O2 -I build/parity -DHEADER='"loop_filters_dsp.h"' $< -o $@
+$(REVERBS:%=build/parity/stability_%): build/parity/stability_%: tests/stability.cpp build/parity/%_dsp.h
+	$(CXX) -std=c++17 -O1 -I build/parity -DHEADER='"$*_dsp.h"' $< -o $@
+
 build/vibereverb:
 	git init -q $@
 	cd $@ && git fetch -q --depth 1 https://github.com/pemaceelectro-cmd/VibeReverb.git "$$(cat ../../reference/UPSTREAM_COMMIT)" && git checkout -q FETCH_HEAD

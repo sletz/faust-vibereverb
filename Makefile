@@ -20,7 +20,7 @@ PAGES = vibereverb vibereverb_binaural
 LIBS = dsp/roomreverb.lib dsp/roomtables.lib
 CPP = $(FAUSTRS) -lang cpp -double -i --timeout 0 -A "$(FAUST_ARCH_DIR)" -I "$(FAUST_INC_DIR)" -I dsp -a plugin/faust-class.cpp
 
-.PHONY: help check check-lib lib-doc check-robust tables cpp web web-serve iplug2 plugin
+.PHONY: help check check-lib lib-doc check-robust stability tables cpp web web-serve iplug2 plugin
 .DELETE_ON_ERROR:
 
 help:
@@ -29,7 +29,7 @@ help:
 	  '  make check         The version, every program of dsp/ compiled, the library (check-lib)' \
 	  '  make check-lib     dsp/roomreverb.lib: every public function documented, its Usage, Example and Test compiled and run' \
 	  '  make lib-doc       Rewrite docs/roomreverb.md and tests/roomreverb_tests.dsp from the documentation of the library' \
-	  '  make check-robust  faustcheck: extremes, jumps, reinit, long, sr, precision, clicks (faustcheck.json)' \
+	  '  make check-robust  faustcheck: extremes, jumps, reinit, long, sr, precision, clicks (faustcheck.json); then every control at its bounds' \
 	  '  make web           Compile the programs of the page to web/wasm (committed)' \
 	  '  make web-serve     Serve the page on http://127.0.0.1:$(PORT)/web/' \
 	  '  make cpp           Write the C++ of the programs and the presets to generated/' \
@@ -56,6 +56,7 @@ lib-doc:
 check-robust:
 	for s in extremes jumps reinit long sr precision clicks; do $(PYTHON) -m faustcheck $$s faustcheck.json -j 3 || exit 1; done
 	$(PYTHON) tests/extremes.py
+	$(MAKE) stability
 
 tables:
 	$(PYTHON) scripts/gen_tables.py > dsp/roomtables.lib

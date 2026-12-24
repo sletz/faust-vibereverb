@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """The whole program on white noise, each control at its two bounds, then all of them but the equalizers together at random
-bounds: the output stays finite, and bounded when one control moves. (The suite "extremes" of faustcheck gives a silent
+bounds: the output stays finite and bounded. (The suite "extremes" of faustcheck gives a silent
 input, which says little of an effect.) ONLY=random does the second part alone.
 
   python3 tests/extremes.py [PROGRAM.dsp] [sample rate]
 """
-import csv, json, math, os, random, subprocess, sys, tempfile
+import csv, json, os, random, subprocess, sys, tempfile
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 PROBE = os.environ.get("FAUSTPROBE", "faustprobe")
@@ -37,9 +37,8 @@ assert len(runs) == len(points)
 bad, highest = [], (0, "")
 for name, out in zip(names, runs):
     peak = max(map(float, out["peak"])) if out["peak"] and not out.get("non_finite") else float("nan")
-    # All at random bounds, the filters fitted to twelve bands at opposite extremes may have an enormous gain, here as in
-    # VibeReverb (README, "Known limits"): there the output only has to stay finite.
-    if not peak < (math.inf if name.startswith("random") else 200):
+    # All at random bounds: a tiny room that rings for 30 s, with 24 dB more at the input and at the output.
+    if not peak < (1e7 if name.startswith("random") else 200):
         bad.append(f"{name}: {peak:g}")
     highest = max(highest, (peak, name))
 print("\n".join(bad))

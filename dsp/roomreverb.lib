@@ -14,6 +14,11 @@
 // * **the late field**: a feedback delay network of 4 to 32 lines, whose filters give in twelve
 //   bands the reverberation time that the volume, the materials and the air of the room set.
 //
+// The filters of the walls and of the decay are fitted to twelve bands by least squares. Bands at
+// opposite extremes gave them enormous gains in VibeReverb, and could make the network diverge. Here
+// their response is limited, and the loop of the network stays under 0 dB at every frequency. A usual
+// room does not meet these limits: it sounds as the original.
+//
 // The functions are in these sections:
 //
 // * [Acoustics](#acoustics): speed of sound, absorption of the air, reverberation time.
@@ -224,8 +229,9 @@ linearSystem(n) = si.bus(n * (n + 1)) <: ba.selectbus(n + 1, n, 0), par(i, n - 1
   back = _named(2 * n, \(l).(_whole((_nth(l, n) - sum(j, n - 1, _nth(l, j + 1) * _nth(l, n + 1 + j))) / _nth(l, 0)), par(j, n - 1, _nth(l, n + 1 + j))));
 };
 
-// Level (dB) at f of the section b0, b1, b2, a1, a2.
-_level(f, b0, b1, b2, a1, a2) = 10 * log10(power(b0, b1, b2) / power(1, a1, a2)) with {
+// Gain in power, and level (dB), at f of the section b0, b1, b2, a1, a2.
+_level(f, b0, b1, b2, a1, a2) = 10 * log10(_power(f, b0, b1, b2, a1, a2));
+_power(f, b0, b1, b2, a1, a2) = power(b0, b1, b2) / power(1, a1, a2) with {
   w = 2 * ma.PI * f / ma.SR;
   power(x, y, z) = _sq(x + y * cos(w) + z * cos(2 * w)) + _sq(y * sin(w) + z * sin(2 * w));
 };
@@ -256,18 +262,29 @@ _decaySection(freq) = case {
   (11, g) => mm.filtercoeff(sqrt(freq(10) * freq(11)), g, _shelfQ).highShelf;
   (k, g) => mm.filtercoeff(freq(k), g, _octaves(max(1 / 3.0, 0.5 * log(freq(k + 1) / freq(k - 1)) / log(2)))).peakingEQ;
 };
+// Where their response is looked at: the bands, the middles between them, and four frequencies outside.
+_decayPoint(freq) = f with {
+  f(23) = freq(0) / 1.6; f(24) = freq(0) / 3;
+  f(25) = min(freq(11) * 1.4, 0.49 * ma.SR); f(26) = min(freq(11) * 2.2, 0.49 * ma.SR);
+  f(q) = _between(freq, q);
+};
+// The highest level (dB) of 12 sections of these gains: there, at the two ends of the spectrum, where a shelf has its gain, and
+// on 96 frequencies from 10 Hz up, where a parabola through each summit and its neighbours finds what stands between them.
+_decayTop(freq, gain) = max(max(gain(0), gain(11)), max(_most(27, \(q).(at(_decayPoint(freq, q)))), _most(96, summit))) with {
+  at(f) = 10 * log10(prod(k, 12, _decaySection(freq, k, gain(k)) : _power(f)));
+  grid(q) = _whole(at(10 * (0.049 * ma.SR) ^ (q / 95.0)));
+  summit(q) = y + ba.if((y >= y0) & (y >= y2), _sq(y2 - y0) / (8 * max(1e-9, 2 * y - y0 - y2)), 0) with {
+    y0 = grid(max(0, q - 1)); y = grid(q); y2 = grid(min(95, q + 1));
+  };
+};
 // From 12 frequencies, 12 decay times (s) and a mean delay (samples): the gains (dB) for this delay of the 12 sections and
-// of the whole, and the highest level of their response.
+// of the whole.
 _decayFit = _named(25, \(l).(fitted(\(k).(_nth(l, k)), \(k).(_nth(l, 12 + k)), _nth(l, 24)))) with {
-  fitted(freq, time, delay) = _fit(12, 27, _decaySection(freq), f, weight, target, 1e-6, 1e-6, -1, 0.05, 1000) : _named(13, \(l).(par(k, 13, _nth(l, k)), top(l))) with {
-    f(23) = freq(0) / 1.6; f(24) = freq(0) / 3;
-    f(25) = min(freq(11) * 1.4, 0.49 * ma.SR); f(26) = min(freq(11) * 2.2, 0.49 * ma.SR);
-    f(q) = _between(freq, q);
+  fitted(freq, time, delay) = _fit(12, 27, _decaySection(freq), _decayPoint(freq), weight, target, 1e-6, 1e-6, -1, 0.05, 1000) with {
     t(23) = time(0); t(24) = time(0); t(25) = time(11); t(26) = time(11);
     t(q) = _between(time, q);
     weight(q) = ba.if(q > 22, 0.5, ba.if(q % 2, 1, 3));
     target(q) = -60 * delay / (ma.SR * t(q));
-    top(l) = _most(27, \(q).(sum(k, 12, _decaySection(freq, k, _nth(l, k)) : _level(f(q))))) + _nth(l, 12);
   };
 };
 
@@ -277,10 +294,18 @@ _wallSection(freq) = case { (0, g) => coefs(0, g).lowShelf; (6, g) => coefs(6, g
   coefs(k, g) = mm.filtercoeff(min(freq(0) * 2 ^ (ba.take(k + 1, (0.08, 0.24, 0.38, 0.52, 0.66, 0.80, 0.92)) * span), 0.45 * ma.SR), g, ba.if((k == 0) | (k == 6), _shelfQ, _octaves(0.17 * span)));
 };
 // From 12 frequencies and 12 levels (dB): the coefficients of 7 sections, and a gain.
+// The gain of the whole makes up for those of the sections, which are limited after the fit: VibeReverb keeps it as it was
+// found, and levels that jump from band to band may then come out 100 dB too loud. Here it stays within 3 dB of the gain that
+// suits the sections as they are, and the response within 3 dB of the highest level asked. A usual room meets neither limit.
 _wallFilter = _named(24, \(l).(fitted(\(k).(_nth(l, k)), \(k).(_nth(l, 12 + k))))) with {
-  fitted(freq, level) = _fit(7, 23, _wallSection(freq), _between(freq), weight, target, 1e-3, 0, -3, 0.5, 36) : par(k, 7, _wallSection(freq, k)), ba.db2linear with {
+  fitted(freq, level) = _fit(7, 23, _wallSection(freq), _between(freq), weight, target, 1e-3, 0, -3, 0.5, 36)
+    : _named(8, \(l).(par(k, 7, _wallSection(freq, k, _nth(l, k))), ba.db2linear(whole(l)))) with {
     weight(q) = ba.if(q % 2, 1, 3);
     target(q) = 0.5 * (level(int(q / 2)) + level(int((q + 1) / 2)));
+    sections(l, q) = _whole(sum(k, 7, _wallSection(freq, k, _nth(l, k)) : _level(_between(freq, q))));
+    suited(l) = sum(q, 23, _sq(weight(q)) * (target(q) - sections(l, q))) / sum(q, 23, _sq(weight(q)));
+    top(l) = max(max(_nth(l, 0), _nth(l, 6)), _most(23, sections(l))); // a shelf has its gain at the end of the spectrum
+    whole(l) = min(aa.clip(suited(l) - 3, suited(l) + 3, _nth(l, 7)), _most(12, level) + 3 - top(l));
   };
 };
 
@@ -1134,20 +1159,26 @@ reverb = environment {
     };
   };
   // The decay filter.
-  theDecay = (at(decayAt), theRoom, lateAt(10)) : ondemand(_named(rooms + 1, \(l).((par(b, 12, freqAt(l, b)), par(b, 12, timeAt(l, b)), max(1, _nth(l, rooms)) : _decayFit : par(k, 14, /(max(1, _nth(l, rooms))))), par(b, 12, freqAt(l, b)), middleOf(l), par(b, 12, timeAt(l, b)))));
+  theDecay = (at(decayAt), theRoom, lateAt(10)) : ondemand(_named(rooms + 1, \(l).((par(b, 12, freqAt(l, b)), par(b, 12, timeAt(l, b)), max(1, _nth(l, rooms)) : _decayFit : par(k, 13, /(max(1, _nth(l, rooms))))), par(b, 12, freqAt(l, b)), middleOf(l), par(b, 12, timeAt(l, b)))));
   // The reverberation time of a band, for display (s).
-  decayTimeOf(b) = theDecay : ba.selector(27 + b, 39);
+  decayTimeOf(b) = theDecay : ba.selector(26 + b, 38);
   // Its sections for each of the 32 lines, for the start of the late field and for the diffuse field.
-  theLines = (from(linesAt, 34), (theDecay : si.bus(27), par(b, 12, !)), position - linesAt, lateAt(0), lateAt(3), centroid, orderNow) : ondemand(_named(32, \(l).(result(_nth(l, 27), _nth(l, 28), _nth(l, 29), _nth(l, 30), _nth(l, 31), l)))) with {
+  theLines = (from(linesAt, 34), (theDecay : si.bus(26), par(b, 12, !)), position - linesAt, lateAt(0), lateAt(3), centroid, orderNow) : ondemand(_named(31, \(l).(result(_nth(l, 26), _nth(l, 27), _nth(l, 28), _nth(l, 29), _nth(l, 30), l)))) with {
     result(n, scale, start, centroid, order, l) = par(k, 12, _decaySection(freq, k, db(k))), ba.db2linear(whole), length, cos(angle), sin(angle) with {
       angle = 2 * ma.PI * (n / countOf(order) + modRate * (1 + 0.37 * n / 32) / ma.SR);
-      freq(b) = _nth(l, 14 + b);
+      freq(b) = _nth(l, 13 + b);
       length = tuned(_look(_tables.lengths, (rate * _tables.orders + int(order)) * 32 + min(31, n))) * scale;
       delay = ba.if(n < 32, length, ma.SR * ba.if(n == 32, start, centroid)) : max(0) : _whole;
-      db(k) = _whole(_nth(l, k) * delay);
-      top = _nth(l, 13) * delay;
-      even = _nth(l, 12) * delay - max(0, top + 0.02);
-      whole = ba.if(n < 32, even, aa.clip(-60, 24, even + 60 * delay / ma.SR / max(0.01, _nth(l, 26))));
+      db(k) = _whole(aa.clip(-200, 200, _nth(l, k) * delay));
+      top = _whole(_decayTop(freq, db));
+      // In the loop, the response stays under 0 dB at every frequency. A bell of a very high gain is a spike that no list of
+      // frequencies can follow: the margin grows with the gains (tests/loop_gain.cpp). In front of the loop and of the diffuse
+      // field, the response is relative to the middle decay and stays under 24 dB: VibeReverb limits the gain of the whole to
+      // -60..24 dB instead, whatever the sections add, and a gain that should be -500 dB to make up for them then lets hundreds
+      // of dB through.
+      even = _nth(l, 12) * delay - max(0, _nth(l, 12) * delay + top + 0.02 + 0.005 * sum(k, 12, abs(db(k))));
+      coloured = even + 60 * delay / ma.SR / max(0.01, _nth(l, 25));
+      whole = ba.if(n < 32, even, min(coloured, 24 - top));
     };
   };
   // While it runs, one tap of the diffuse field at each sample; the mean time of its energy, known at the end of each turn.
