@@ -4,6 +4,7 @@
 
 - **Ambisonics in the web page**, with its own decoder: for headphones, where you can turn your head; for 5.1 and 7.1; for your own
   loudspeakers, up to 32, from a CSV file of their positions; or as 25 channels, for a decoder of your own.
+- **A decoder in Faust for your loudspeakers**: `scripts/layout_decoder.mjs` writes it from the same CSV file.
 
 ## 0.6.0
 

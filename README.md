@@ -147,6 +147,17 @@ output,name,X,Y,Z
 The decoder of a file is All-Round Ambisonic Decoding (Zotter and Frank), computed by `web/layout.js`, because an irregular dome makes
 a direct inversion of the harmonics unstable.
 
+The same decoder can be written as a Faust program, with its gains as constants, for Max, Pure Data or a plugin of its own:
+
+```sh
+node scripts/layout_decoder.mjs loudspeakers.csv decoder.dsp 1.24      # the ears at 1.24 m
+node scripts/layout_decoder.mjs loudspeakers.csv decoder.dsp 1.24 25   # and an interface of 25 outputs
+```
+
+It takes 25 channels (AmbiX), plays on the outputs of the file, and needs only the standard Faust libraries. On a dome with few
+loudspeakers near the floor, these get much of the reverberation, because they stand for all that comes from below. A last argument
+of 0 (`... 1.24 32 0`) leaves out what comes from below them; compare the two by ear.
+
 ## Checked
 
 ### Against the original
@@ -201,6 +212,7 @@ with the stereo format of the port:
 | --- | ---: |
 | The 32 points of the sphere, the head turned or not, against the harmonics | -313 dB |
 | The loudspeakers of a file: what the page plays against its matrix | -141 dB |
+| The Faust program of a file against the same matrix | 9 x 10^-17 |
 | A dome of 25 loudspeakers: where a sound is heard, from 30 degrees below the ears up | 5.5 degrees |
 | A cube of 8 loudspeakers: the same, in every direction | 17 degrees |
 

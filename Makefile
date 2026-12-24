@@ -91,6 +91,7 @@ web/wasm/%.wasm: dsp/%.dsp dsp/vibereverb.dsp $(LIBS)
 web-test:
 	$(NODE) tests/layout.mjs
 	$(NODE) tests/processor.mjs
+	FAUSTPROBE="$(FAUSTPROBE)" $(NODE) tests/layout_decoder.mjs
 
 web-serve:
 	$(PYTHON) scripts/web_serve.py $(PORT)

@@ -80,8 +80,9 @@ function triangles(points) {
   return faces;
 }
 
-// The matrix: for each loudspeaker, its output from 0 and its gains for the 25 channels.
-export function decoderMatrix(speakers) {
+// The matrix: for each loudspeaker, its output from 0 and its gains for the 25 channels. imaginary: how much of the sound of the imaginary
+// loudspeakers the neighbours get, from 0 (lost, as in the publication) to 1.
+export function decoderMatrix(speakers, imaginary = 1) {
   const points = speakers.map((s) => s.direction), real = points.length;
   if (!points.some((p) => p[2] < -0.7)) points.push([0, 0, -1]);
   if (!points.some((p) => p[2] > 0.7)) points.push([0, 0, 1]);
@@ -105,7 +106,7 @@ export function decoderMatrix(speakers) {
       if (!best) throw new Error("the loudspeakers must surround the listener");
       const size = Math.hypot(...best.g), y = harmonics(to);
       best.of.forEach((p, i) => {
-        const near = p < real ? [p] : beside[p], gain = (weight * Math.max(0, best.g[i])) / size / Math.sqrt(near.length);
+        const near = p < real ? [p] : beside[p], gain = ((p < real ? 1 : imaginary) * weight * Math.max(0, best.g[i])) / size / Math.sqrt(near.length);
         for (const q of near) for (let c = 0; c < CHANNELS; c += 1) { const l = Math.floor(Math.sqrt(c)); matrix[q][c] += gain * (2 * l + 1) * Math.cos((l * Math.PI) / (2 * ORDER + 2)) * y[c]; }
       });
     }
