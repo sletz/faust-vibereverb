@@ -119,7 +119,9 @@ Time taken on one core of an Apple M5 at 48 kHz, 16 lines, once the design is at
 
 VibeReverb announces 2.9 %, 5.8 % and 3.9 % for the original, on a machine it does not name.
 
-@ROBUST@
+`make check-robust` runs [faustcheck](https://github.com/grame-cncm/faustcheck) on the whole stereo program and on the
+equalizer: controls at their bounds and jumping between them, second `init`, two minutes at 192 kHz, other sample rates,
+single against double precision.
 
 ## Known differences with the original
 
