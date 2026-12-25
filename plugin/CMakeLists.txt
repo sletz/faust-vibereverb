@@ -76,3 +76,8 @@ iplug_add_plugin(FaustVibeReverb
   LINK rooms_dsp
   FORMATS APP VST3 CLAP AU
   UI IGRAPHICS)
+
+# On Windows the linker writes FaustVibeReverb.lib and FaustVibeReverb.exp for the VST3 and for the CLAP: each one has its folder, for they are linked at the same time.
+foreach(format vst3 clap)
+  set_target_properties(FaustVibeReverb-${format} PROPERTIES ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/link/${format}")
+endforeach()
