@@ -68,7 +68,7 @@ Speed of sound in the air (m/s).
 
 #### Usage
 
-```
+```faust
 soundSpeed(temperature) : _
 ```
 
@@ -78,7 +78,7 @@ Where:
 
 #### Test
 
-```
+```faust
 rr = library("roomreverb.lib");
 soundSpeed_test = rr.soundSpeed(20);
 ```
@@ -91,7 +91,7 @@ Absorption of sound by the air (dB/m), after ISO 9613-1, at the pressure of sea 
 
 #### Usage
 
-```
+```faust
 airAbsorption(temperature, humidity, f) : _
 ```
 
@@ -103,7 +103,7 @@ Where:
 
 #### Test
 
-```
+```faust
 rr = library("roomreverb.lib");
 airAbsorption_test = rr.airAbsorption(20, 50, 4000);
 ```
@@ -117,7 +117,7 @@ takes to fall by 60 dB.
 
 #### Usage
 
-```
+```faust
 decayTime(sabine, volume, surface, absorption, air) : _
 ```
 
@@ -131,7 +131,7 @@ Where:
 
 #### Test
 
-```
+```faust
 rr = library("roomreverb.lib");
 decayTime_test = rr.decayTime(0, 7200, 2400, 0.3, rr.airAbsorption(20, 50, 1000));
 ```
@@ -150,7 +150,7 @@ The inputs are the rows, each with its right side; the outputs are the unknowns.
 
 #### Usage
 
-```
+```faust
 si.bus(12) : linearSystem(n) : si.bus(n)
 ```
 
@@ -160,7 +160,7 @@ Where:
 
 #### Test
 
-```
+```faust
 rr = library("roomreverb.lib");
 linearSystem_test = (4, 1, 0, 1, 1, 3, 1, 2, 0, 1, 2, 3) : rr.linearSystem(3);
 ```
@@ -177,7 +177,7 @@ The matrix of Householder, `x - 2 * mean(x)`: orthogonal, `n` products only.
 
 #### Usage
 
-```
+```faust
 si.bus(n) : householder(n) : si.bus(n)
 ```
 
@@ -187,7 +187,7 @@ Where:
 
 #### Test
 
-```
+```faust
 rr = library("roomreverb.lib");
 os = library("oscillators.lib");
 householder_test = par(i, 8, os.osc(100 * (i + 1))) : rr.householder(8);
@@ -202,7 +202,7 @@ spreads each line more evenly than one matrix of `n`.
 
 #### Usage
 
-```
+```faust
 si.bus(n) : nestedHouseholder(n) : si.bus(n)
 ```
 
@@ -212,7 +212,7 @@ Where:
 
 #### Test
 
-```
+```faust
 rr = library("roomreverb.lib");
 os = library("oscillators.lib");
 nestedHouseholder_test = par(i, 16, os.osc(100 * (i + 1))) : rr.nestedHouseholder(16);
@@ -227,7 +227,7 @@ are powers of two follow Sylvester, after fixed signs; 12 and 24 follow Paley.
 
 #### Usage
 
-```
+```faust
 si.bus(n) : hadamardMatrix(n) : si.bus(n)
 ```
 
@@ -237,7 +237,7 @@ Where:
 
 #### Test
 
-```
+```faust
 rr = library("roomreverb.lib");
 os = library("oscillators.lib");
 hadamardMatrix_test = par(i, 12, os.osc(100 * (i + 1))) : rr.hadamardMatrix(12);
@@ -258,7 +258,7 @@ faust-rs only.
 
 #### Usage
 
-```
+```faust
 si.bus(N) : equalizer(bands, N, on, kind, freq, gain, q, slope) : si.bus(N)
 ```
 
@@ -275,7 +275,7 @@ Where:
 
 #### Test
 
-```
+```faust
 rr = library("roomreverb.lib");
 no = library("noises.lib");
 equalizer_test = no.noise : rr.equalizer(3, 1, \(b).(1), \(b).(b), \(b).(200 * 4 ^ b), \(b).(6), \(b).(0.7), \(b).(0));
@@ -292,7 +292,7 @@ faust-rs only.
 
 #### Usage
 
-```
+```faust
 si.bus(N) : equalizerBand(N, on, kind, freq, gain, q, slope) : si.bus(N)
 ```
 
@@ -308,7 +308,7 @@ Where:
 
 #### Test
 
-```
+```faust
 rr = library("roomreverb.lib");
 no = library("noises.lib");
 equalizerBand_test = no.noise : rr.equalizerBand(1, 1, 4, 1000, 0, 0.7, 3);
@@ -323,7 +323,7 @@ Riley of order 4.
 
 #### Usage
 
-```
+```faust
 _ : lowChannel(N, cutoff, gain) : _
 ```
 
@@ -335,7 +335,7 @@ Where:
 
 #### Test
 
-```
+```faust
 rr = library("roomreverb.lib");
 no = library("noises.lib");
 lowChannel_test = no.noise : rr.lowChannel(1, 120, 1);
@@ -350,7 +350,7 @@ asks, with the coefficients of ITU-R BS.775. The outputs beyond `channels` are t
 
 #### Usage
 
-```
+```faust
 si.bus(8) : foldDown(sevenOne, channels) : si.bus(8)
 ```
 
@@ -361,7 +361,7 @@ Where:
 
 #### Test
 
-```
+```faust
 rr = library("roomreverb.lib");
 os = library("oscillators.lib");
 foldDown_test = par(i, 8, os.osc(100 * (i + 1))) : rr.foldDown(1, 2);
@@ -379,7 +379,7 @@ its version 1.6; this function finds out and gives the same gains with both.
 
 #### Usage
 
-```
+```faust
 ambisonicGains(N, ahead, leftward, upward) : si.bus((N+1)^2)
 ```
 
@@ -390,7 +390,7 @@ Where:
 
 #### Test
 
-```
+```faust
 rr = library("roomreverb.lib");
 ambisonicGains_test = rr.ambisonicGains(3, 0.6, 0.64, 0.48);
 ```
@@ -405,7 +405,7 @@ degrees on each side of the front give a stereo sound, as an XY pair of micropho
 
 #### Usage
 
-```
+```faust
 si.bus((N+1)^2) : ambisonicFold(N, channels) : si.bus((N+1)^2)
 ```
 
@@ -416,7 +416,7 @@ Where:
 
 #### Test
 
-```
+```faust
 rr = library("roomreverb.lib");
 os = library("oscillators.lib");
 ambisonicFold_test = par(c, 9, os.osc(100 * (c + 1))) : rr.ambisonicFold(2, 2);
@@ -438,7 +438,7 @@ treated walls, floor with wooden pews, open arcades, rug and upholstered furnitu
 
 #### Usage
 
-```
+```faust
 materialAbsorption(m, f) : _
 ```
 
@@ -449,7 +449,7 @@ Where:
 
 #### Test
 
-```
+```faust
 rr = library("roomreverb.lib");
 materialAbsorption_test = rr.materialAbsorption(5, 1000);
 ```
@@ -504,13 +504,13 @@ faust-rs only.
 
 #### Usage
 
-```
+```faust
 _,_ : reverb.dryAndWet : _,_,_,_
 ```
 
 #### Example
 
-```
+```faust
 import("stdfaust.lib");
 rr = library("roomreverb.lib");
 
@@ -528,7 +528,7 @@ process = chapel.dryAndWet : *(dry), *(dry), *(wet), *(wet) :> _, _ with {
 
 #### Test
 
-```
+```faust
 rr = library("roomreverb.lib");
 no = library("noises.lib");
 reverb_test = no.noise, no.noise : rr.reverb[roomWidth = 8; roomLength = 11; roomHeight = 4; sourceX = 4; sourceY = 2; listenerX = 4; listenerY = 7; maxRate = 48000;].dryAndWet;
