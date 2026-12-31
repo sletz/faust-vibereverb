@@ -1,10 +1,14 @@
 # Changes
 
-## Unreleased
+## 0.7.0
 
 - **Ambisonics in the web page**, with its own decoder: for headphones, where you can turn your head; for 5.1 and 7.1; for your own
   loudspeakers, up to 32, from a CSV file of their positions; or as 25 channels, for a decoder of your own.
 - **A decoder in Faust for your loudspeakers**: `scripts/layout_decoder.mjs` writes it from the same CSV file, or its gains alone.
+- **Audio Unit**: it announces its version to the host. It said 1.0.0 whatever the version. If an older copy stays in another plug-in
+  folder, delete it: it announces a higher number.
+- The Windows build no longer fails when the VST3 and the CLAP are linked at the same time.
+- The plugin sounds the same as in 0.6.0.
 
 ## 0.6.0
 

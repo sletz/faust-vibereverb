@@ -4,7 +4,7 @@
 declare name "Ambisonics decoder";
 declare author "Grame";
 declare license "GPL-3.0-only";
-declare version "0.6.0";
+declare version "0.7.0";
 
 import("stdfaust.lib");
 rr = library("roomreverb.lib");
