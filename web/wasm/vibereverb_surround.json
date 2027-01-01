@@ -1,11 +1,11 @@
 {
 	"name": "Faust VibeReverb surround",
 	"filename": "vibereverb_surround.dsp",
-	"version": "0.10.0",
+	"version": "0.11.3",
 	"compile_options": "-lang wasm -double",
 	"library_list": ["dsp/vibereverb.dsp","/usr/local/share/faust/basics.lib","/usr/local/share/faust/signals.lib","/usr/local/share/faust/maths.lib","/usr/local/share/faust/platform.lib","dsp/roomreverb.lib","/usr/local/share/faust/routes.lib","/usr/local/share/faust/aanl.lib","/usr/local/share/faust/interpolators.lib","/usr/local/share/faust/delays.lib","/usr/local/share/faust/maxmsp.lib","dsp/roomtables.lib","/usr/local/share/faust/filters.lib","/usr/local/share/faust/oscillators.lib"],
 	"include_pathnames": ["dsp","/usr/local/share/faust","/usr/share/faust"],
-	"size": 44532720,
+	"size": 44532936,
 	"inputs": 2,
 	"outputs": 8,
 	"sr_index": 0,
@@ -707,7 +707,7 @@
 							"varname": "fHslider145",
 							"shortname": "Head_radius",
 							"address": "/VibeReverb/Microphones/Head_radius",
-							"index": 9040,
+							"index": 9256,
 							"meta": [
 								{ "0": "" },
 								{ "unit": "cm" }
@@ -1511,7 +1511,7 @@
 									"varname": "fHbargraph309",
 									"shortname": "Decay_time_1",
 									"address": "/VibeReverb/Decay_bands/Decay_time/Decay_time__1",
-									"index": 32080,
+									"index": 32296,
 									"meta": [
 										{ "unit": "s" }
 									],
@@ -1524,7 +1524,7 @@
 									"varname": "fHbargraph310",
 									"shortname": "Decay_time_2",
 									"address": "/VibeReverb/Decay_bands/Decay_time/Decay_time__2",
-									"index": 32088,
+									"index": 32304,
 									"meta": [
 										{ "unit": "s" }
 									],
@@ -1537,7 +1537,7 @@
 									"varname": "fHbargraph311",
 									"shortname": "Decay_time_3",
 									"address": "/VibeReverb/Decay_bands/Decay_time/Decay_time__3",
-									"index": 32096,
+									"index": 32312,
 									"meta": [
 										{ "unit": "s" }
 									],
@@ -1550,7 +1550,7 @@
 									"varname": "fHbargraph312",
 									"shortname": "Decay_time_4",
 									"address": "/VibeReverb/Decay_bands/Decay_time/Decay_time__4",
-									"index": 32104,
+									"index": 32320,
 									"meta": [
 										{ "unit": "s" }
 									],
@@ -1563,7 +1563,7 @@
 									"varname": "fHbargraph313",
 									"shortname": "Decay_time_5",
 									"address": "/VibeReverb/Decay_bands/Decay_time/Decay_time__5",
-									"index": 32112,
+									"index": 32328,
 									"meta": [
 										{ "unit": "s" }
 									],
@@ -1576,7 +1576,7 @@
 									"varname": "fHbargraph314",
 									"shortname": "Decay_time_6",
 									"address": "/VibeReverb/Decay_bands/Decay_time/Decay_time__6",
-									"index": 32120,
+									"index": 32336,
 									"meta": [
 										{ "unit": "s" }
 									],
@@ -1589,7 +1589,7 @@
 									"varname": "fHbargraph315",
 									"shortname": "Decay_time_7",
 									"address": "/VibeReverb/Decay_bands/Decay_time/Decay_time__7",
-									"index": 32128,
+									"index": 32344,
 									"meta": [
 										{ "unit": "s" }
 									],
@@ -1602,7 +1602,7 @@
 									"varname": "fHbargraph316",
 									"shortname": "Decay_time_8",
 									"address": "/VibeReverb/Decay_bands/Decay_time/Decay_time__8",
-									"index": 32136,
+									"index": 32352,
 									"meta": [
 										{ "unit": "s" }
 									],
@@ -1615,7 +1615,7 @@
 									"varname": "fHbargraph317",
 									"shortname": "Decay_time_9",
 									"address": "/VibeReverb/Decay_bands/Decay_time/Decay_time__9",
-									"index": 32144,
+									"index": 32360,
 									"meta": [
 										{ "unit": "s" }
 									],
@@ -1628,7 +1628,7 @@
 									"varname": "fHbargraph318",
 									"shortname": "Decay_time_10",
 									"address": "/VibeReverb/Decay_bands/Decay_time/Decay_time_10",
-									"index": 32152,
+									"index": 32368,
 									"meta": [
 										{ "unit": "s" }
 									],
@@ -1641,7 +1641,7 @@
 									"varname": "fHbargraph319",
 									"shortname": "Decay_time_11",
 									"address": "/VibeReverb/Decay_bands/Decay_time/Decay_time_11",
-									"index": 32160,
+									"index": 32376,
 									"meta": [
 										{ "unit": "s" }
 									],
@@ -1654,7 +1654,7 @@
 									"varname": "fHbargraph320",
 									"shortname": "Decay_time_12",
 									"address": "/VibeReverb/Decay_bands/Decay_time/Decay_time_12",
-									"index": 32168,
+									"index": 32384,
 									"meta": [
 										{ "unit": "s" }
 									],
@@ -2194,7 +2194,7 @@
 							"varname": "fHslider149",
 							"shortname": "Mod_rate",
 							"address": "/VibeReverb/Network/Mod_rate",
-							"index": 17664,
+							"index": 17880,
 							"meta": [
 								{ "3": "" },
 								{ "scale": "log" },

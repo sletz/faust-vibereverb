@@ -91,6 +91,13 @@ _least(n, f) = par(i, n, f(i)) : ba.parallelMin(n);
 _most(n, f) = par(i, n, f(i)) : ba.parallelMax(n);
 _mean(n, f) = sum(i, n, f(i)) / n;
 
+// sqrt, asin and acos have an infinite slope at the end of their range: `fad` of faust-rs, which multiplies it by 0 when the
+// argument stays there, would give NaN. The same values, with the slope 0 at these points; and the angle 0 for no direction.
+_root(x) = ba.if(x > 0, sqrt(max(ma.MIN, x)), 0);
+_arcsine(x) = ba.if(abs(x) < 1, asin(aa.clip(-1, 1, x)), 0.5 * ma.PI * ma.signum(x));
+_arccosine(x) = ba.if(abs(x) < 1, acos(aa.clip(-1, 1, x)), ma.PI * (x < 0));
+_azimuth(y, x) = ba.if(none, 0, atan2(y, x + none)) with { none = (x == 0) & (y == 0); };
+
 // The value i of a waveform.
 _look(values, i) = values, int(i) : rdtable;
 
@@ -460,10 +467,10 @@ _tap(d, g) = ba.if(short, 0, int(d) - 1), (it.lagrange_h(3, 1 + ma.frac(d)), (1 
 // (figure of eight); 1 and 2: the low and the high part of the shadow of a head at an ear (Brown and Duda, 1998).
 _heardFrom(0, pattern, x) = pattern + (1 - pattern) * x;
 _heardFrom(1, pattern, x) = 1;
-_heardFrom(2, pattern, x) = 1.05 + 0.95 * cos(acos(aa.clip(-1, 1, x)) * 180 / 150.0);
+_heardFrom(2, pattern, x) = 1.05 + 0.95 * cos(_arccosine(x) * 180 / 150.0);
 // What a head of radius r adds to the path to one ear (Woodworth).
 _earPath(0, r, x) = 0;
-_earPath(1, r, x) = ba.if(angle < 0.5 * ma.PI, 0 - r * cos(angle), r * (angle - 0.5 * ma.PI)) with { angle = acos(aa.clip(-1, 1, x)); };
+_earPath(1, r, x) = ba.if(angle < 0.5 * ma.PI, 0 - r * cos(angle), r * (angle - 0.5 * ma.PI)) with { angle = _arccosine(x); };
 
 //=============================== Around the reverb ==================================
 // What goes with a reverb in a plugin.
@@ -668,8 +675,13 @@ foldDown(sevenOne, channels) = \(l, r, c, low, bl, br, sl, sr).(front(l, c, back
 //--------------------------------------------------------------------------------------
 declare ambisonicGains author "Grame";
 declare ambisonicGains license "GPL-3.0-only";
-ambisonicGains(N, x, y, z) = ho.encoder3D(N, 1, atan2(y, x), asin(aa.clip(-1, 1, z))) : par(c, (N + 1) * (N + 1), *(facing ^ int(sqrt(c)))) with {
+ambisonicGains(N, x, y, z) = angles, par(c, C, vertical(int(sqrt(c)), c)) : ro.interleave(C, 2) : par(c, C, \(a, v).(ba.if(abs(z) < 1 - 1e-15, a, v))) with {
+  C = (N + 1) * (N + 1);
+  angles = ho.encoder3D(N, 1, _azimuth(y, x), _arcsine(z)) : par(c, C, *(facing ^ int(sqrt(c))));
   facing = ho.encoder3D(1, 1, 0, 0) : !, !, !, _; // the gain of a sound from the front in the channel 3: 1, or -1
+  // Straight up or down, where the slope of `encoder3D` is not a number: the harmonics to the first order in x and y.
+  vertical(l, c) = up ^ l * (m == 0) + up ^ (l + 1) * sqrt(l * (l + 1) / 2) * (y * (m == -1) + x * (m == 1)) with { m = c - l * (l + 1); };
+  up = ba.if(z > 0, 1, -1);
 };
 //----------------------`(rr.)ambisonicFold`--------------------------------------------
 // Keeps the channels of an Ambisonic sound that make a whole order: 25 for the order 4, 16 for the
@@ -792,6 +804,10 @@ _scattered(from, offset, rate, scattering, decay, energy, out0, out1, t) = (t >=
 // decoder makes from them the sound of any set of loudspeakers, or of headphones that follow the
 // head. The direct sound and each reflection are encoded in their direction; the late field comes from
 // everywhere alike. The fields of the microphones and `width` have no effect.
+//
+// `fad` of faust-rs gives the derivative of the reverb with respect to its fields: of a distance, an absorption, a decay.
+// It is the slope of the sound as computed: 0 for the fields that choose (`shape`, `order`, `matrix`, `micArray`), and, unless
+// `modDepth` is 0, without the jumps that the moving delays of the network make when they pass a whole sample.
 //
 // | Field | Value |
 // | --- | --- |
@@ -928,10 +944,10 @@ reverb = environment {
     };
   };
   // 0.6 s for the controls to glide, then a few frames with their last values (`settled`), so that all the parts agree
-  frames = int(0.6 * ma.SR / frame) + 12;
+  frames = int(0.6 * ma.SR / frame) + rest; rest = 12;
   running = (clock : !, _) > 0;
   position = clock : _, !;
-  settled = (clock : !, _) < 12;
+  settled = (clock : !, _) < rest;
   // 1 in the sample p of a frame, or in the n samples from p on, while the design runs: the clocks of its parts
   at(p) = running & (position == p);
   from(p, n) = running & (position >= p) & (position < p + n);
@@ -948,8 +964,24 @@ reverb = environment {
     beam, specular, common, gain, c, keep, monoSource,
     par(b, 12, (par(s, 3, 10 * log10(1 - alpha(s, b))), air(b))),
     par(b, 12, (freq(b), time(b))),
-    volume, path, middle, nearest, sm(scattering) / 100, orderNow, sm(diffusion) / 100, ba.db2linear(sm(lateLevel)) * (lateLevel > -69.95), ba.db2linear(sm(diffuseLevel)) * (diffuseLevel > -69.95)
+    volume, path, middle, nearest, sm(scattering) / 100, orderNow, sm(diffusion) / 100, ba.db2linear(sm(lateLevel)) * (lateLevel > -69.95), ba.db2linear(sm(diffuseLevel)) * (diffuseLevel > -69.95),
+    // for a network whose nodes are on the surfaces (sdnreverb.lib, of Faust SDN): the middle of the sources, the top of the walls, three areas, the
+    // points where the first reflections meet a vault or a ceiling (two halves, or one point) and the floor, the vault, the decay of the room alone
+    par(i, 3, sourceCentre(i)), wallTop, walls, ceiling, ground, par(n, 2, par(i, 2, topNode(n, i))), par(i, 2, floorNode(i)), topHeight, rise, par(b, 12, natural(b))
   with {
+    // `wallTop`: the height of the walls (m), `crown`: the top of the vault, `topHeight`: where the first reflection of a vault is, 50
+    // degrees from its top
+    wallTop = max(0.3, min(wallHeight, flat)); flat = max(0.5, h); vaulted = rise > 0.05;
+    crown = wallTop + rise; sourceCentre(2) = source(0, 2); sourceCentre(i) = centre(i);
+    topHeight = ba.if(vaulted, wallTop + rise * cos(ma.PI * 5 / 18), flat);
+    // The first reflection on a level surface: at the heights z0 of the listener and z1 of the source over it, the point where their ways
+    // meet
+    between(z0, z1, i) = _whole(listener(i) + (centre(i) - listener(i)) * max(0.01, z0) / (max(0.01, z0) + max(0.01, z1)));
+    floorNode(i) = put(between(listener(2), source(0, 2)), i);
+    above(i) = put(between(ba.if(vaulted, crown, flat) - listener(2), ba.if(vaulted, crown, flat) - source(0, 2)), i);
+    topNode(n, i) = ba.if(vaulted, put(onArch(n), i), above(i));
+    onArch(n, 0) = _whole(0.5 * w + (2 * n - 1) * 0.5 * vaultSpan * sin(ma.PI * 5 / 18));
+    onArch(n, 1) = above(1);
     // a control glides in 60 ms, and takes its value when the design ends: the last frames have the exact numbers
     sm(x) = x : (\(y, x).(ba.if(settled | (1 - 1'), x, y + smoothing * (x - y)))) ~ _;
     // the room in metres: `k` multiplies its sizes and the places. `h`, the height, comes with the vault
@@ -979,7 +1011,7 @@ reverb = environment {
     signedArea = _whole(0.5 * sum(n, 16, _cross(A(n), B(n))));
     turning = 1 - 2 * (signedArea < 0);
     ground = max(1, abs(signedArea));
-    perimeter = sum(n, 16, sqrt(sum(i, 2, _sq(B(n, i) - A(n, i)))));
+    perimeter = sum(n, 16, _root(sum(i, 2, _sq(B(n, i) - A(n, i)))));
     convex = (shape == 0) | (shape == 4) | ((shape == 1) & (_most(16, reflex) < 0.5));
     // a corner turned inwards, whatever the empty walls after it
     reflex(n) = _most(16, \(m).(turning * _cross(_minus(B(n), A(n)), _minus(vertex(m), A(n))) < -1e-9));
@@ -1095,7 +1127,11 @@ reverb = environment {
   scatteringOf(l) = _nth(l, o1 + 83); orderOf(l) = _nth(l, o1 + 84);
   diffusionOf(l) = _nth(l, o1 + 85); lateOf(l) = _nth(l, o1 + 86); diffuseOf(l) = _nth(l, o1 + 87);
   theRoom = at(0), settled : ondemand(room);
-  rooms = o1 + 88;
+  // The values for sdnreverb.lib, of Faust SDN: 0 to 2 the middle of the sources, 3 the top of the walls, 4 to 6 the areas of the walls, the ceiling and
+  // the floor, 7 to 10 the two nodes of the ceiling, 11 and 12 the node of the floor, 13 the height of the first ones, 14 the vault, 15 to
+  // 26 the decays.
+  extraOf(l, i) = _nth(l, o1 + 88 + i);
+  rooms = o1 + 88 + 27;
 
   //---- Part 2: the images ----
   // The plan has 17 images of order 0 and 1 (one for each wall, then the source itself), and up to 40 of order 2. With the
@@ -1284,8 +1320,8 @@ reverb = environment {
       heard = ba.if(h == 0, 1, image(0) < 1e8) * (1 - s * mono) * gain * ba.if(h == 0, 1, specular) * (beam - (1 - beam) * sum(a, 3, way(a) * toward(a))) / away;
       alpha = _heardFrom(2, 1, cosine);
       up = max(0, toward(2));
-      height = asin(aa.clip(-1, 1, toward(2))); // of the sound over the horizon
-      side = asin(aa.clip(-1, 1, sum(a, 3, toward(a) * right(a)) / max(1e-9, sqrt(_sq(toward(0)) + _sq(toward(1)))))); // from the front or the back
+      height = _arcsine(toward(2)); // of the sound over the horizon
+      side = _arcsine(sum(a, 3, toward(a) * right(a)) / max(1e-9, sqrt(_sq(toward(0)) + _sq(toward(1))))); // from the front or the back
       // the 5 echoes of the outer ear: strength, then the delay A cos(side / 2) sin(D (90 - height)) + B, in samples at 44.1 kHz
       E(k) = _look(waveform {0, 0.5, -1, 0.5, -0.25, 0.25}, e) * (k == 0) + _look(waveform {0, 1, 5, 5, 5, 5}, e) * (k == 1) + _look(waveform {0, 2, 4, 7, 11, 13}, e) * (k == 2) + _look(waveform {0, 1, 0.5, 0.5, 0.5, 0.5}, e) * (k == 3);
       later = max(0, E(1) * cos(0.5 * side) * sin(E(3) * (0.5 * ma.PI - height)) + E(2)) * aa.clip(0.5, 2, pinnaSize / 100) * sound / 44100;
@@ -1384,18 +1420,19 @@ reverb = environment {
   // the end of each turn.
   theScatter = (running, scatteringOf0, middle0, lateAt(4), lateAt(5), lateAt(6), lateAt(7), lateAt(8), lateAt(9)) : ondemand(result) with {
     scatteringOf0 = theRoom : ba.selector(o1 + 83, rooms); middle0 = theRoom : ba.selector(o1 + 81, rooms);
-    result(scattering, decay, from, offset, reflections, energy, out0, out1) = u, _look(_tables.signs, u) * sqrt(2 * e), mean with {
+    result(scattering, decay, from, offset, reflections, energy, out0, out1) = u, _look(_tables.signs, u) * _root(2 * e), mean with {
       u = (+(1) ~ _) - 1 : %(_tables.taps);
       nominal = _look(_tables.times, u);
       // A tap stands for all the energy until the next one: 0.4 ms at the start, and 6 ms more for each second. Its gain is the root of
       // twice this energy, for each source has one tap in two.
       t = int(nominal * ma.SR + 0.5) / ma.SR;
-      e = _scattered(from, offset, reflections, scattering, decay, energy, out0, out1, t) * (0.0004 + 0.006 * nominal) * ma.SR;
+      e = scatteredField(from, offset, reflections, scattering, decay, energy, out0, out1, t) * (0.0004 + 0.006 * nominal) * ma.SR;
       total(x) = x : (\(y, x).(ba.if(u == 0, 0, y) + x)) ~ _;
       mean = ba.if(u == _tables.taps - 1, ba.if(total(e) > 0, total(e * (t + offset)) / max(1e-30, total(e)), from + offset), _) ~ _;
     };
   };
   centroid = theScatter : !, !, _;
+  scatteredField = _scattered; // the energy that the diffuse field stands for, at a time
 
   // The late sound of each capsule, a mix of independent ones that gives the coherence of a diffuse field
   // between the capsules, below and above a frequency. A matrix that no sound can have is brought nearer to independence.
@@ -1406,7 +1443,7 @@ reverb = environment {
       // each late sound stands for a capsule, or for an ear on its side of the head
       place(k, i) = placeOf(isEar, k, i); placeOf(0, k, i) = capsuleAt(l, k, i); placeOf(1, k, i) = listenerAt(l, i) + radiusOf(l) * axisAt(l, 2 * k, i);
       both(a, b) = live(a) & live(b);
-      apart(a, b) = _whole(sqrt(sum(i, 3, _sq(place(a, i) - place(b, i)))));
+      apart(a, b) = _whole(_root(sum(i, 3, _sq(place(a, i) - place(b, i)))));
       // the frequency (Hz) where the mean distance between the capsules is a radian of the wave; `spacing` is this distance (m)
       crossover = aa.clip(50, 5000, soundOf(l) / (2 * ma.PI * max(0.01, spacing)));
       spacing = pairs(apart) / max(1, pairs(\(a, b).(1)));

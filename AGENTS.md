@@ -4,6 +4,8 @@ The Faust port of [VibeReverb](https://github.com/pemaceelectro-cmd/VibeReverb),
 `reference/UPSTREAM_COMMIT`. `README.md` describes the port, its validation and its known differences.
 
 - `dsp/roomreverb.lib` is the DSP, a documented library; `dsp/roomtables.lib` its tables, generated (`make tables`).
+  faust-sdn and faust-vibestrings copy both (`make update-libs` there): a correction of the room is made here. `extraOf`,
+  `scatteredField`, and the last 27 values of `room` are for faust-sdn.
   `dsp/vibereverb.dsp` is the whole program; the surround and binaural ones are the same with another `FORMAT`.
 - `plugin/` and `web/app.js` find the controls by their **labels**: a label that changes breaks both, and saved sessions.
 - `make help` lists the commands. `web/wasm/` and `web/presets.js` are generated and committed: GitHub Pages serves them

@@ -473,6 +473,10 @@ decoder makes from them the sound of any set of loudspeakers, or of headphones t
 head. The direct sound and each reflection are encoded in their direction; the late field comes from
 everywhere alike. The fields of the microphones and `width` have no effect.
 
+`fad` of faust-rs gives the derivative of the reverb with respect to its fields: of a distance, an absorption, a decay.
+It is the slope of the sound as computed: 0 for the fields that choose (`shape`, `order`, `matrix`, `micArray`), and, unless
+`modDepth` is 0, without the jumps that the moving delays of the network make when they pass a whole sample.
+
 | Field | Value |
 | --- | --- |
 | `format`, `ambisonicOrder` | 0 stereo, 1 surround, 2 binaural, 3 Ambisonics of this order (1 to 4); known at compile time |
